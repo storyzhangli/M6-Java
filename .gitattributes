@@ -1,0 +1,157 @@
+# D55 R01（A-44，L2 已批）：补建 .gitattributes —— 按 M5 实际资产，复制 M4 的裁决口径
+#
+# 依据（本代现算，非沿用历史数字）：
+#   M5 仓库 `git config --get core.autocrlf` = **true**（与 M4 同）；
+#   当前工作区文本件实测均为纯 LF（application.yml 24,776 B / CR=0 / LF=409；
+#   FIXTURE-SHA256.txt 870 B / CR=0；create_ticket_draft.schema.json 1,391 B / CR=0；
+#   fixture-truth.json 11,798 B / CR=0），且与 HEAD blob 逐字节等值。
+#   —— 等值只因这些文件由工具直接写盘、从未经历 fresh checkout；autocrlf=true 下
+#   一旦重新 checkout，smudge 会把 LF 改写成 CRLF，令"逐字节相等 + 文件级 SHA"类
+#   契约断言漂移。M4 线 D50 已实测命中同类失效（fixture-truth.json 行），
+#   本代按同一裁决口径为 M5 加装保护，不重复踩。
+#
+# 裁决：-text 只授予【不由测试再生、以绝对字节/SHA 入册】的契约件 ——
+#   ① 工具 Schema 原件（6 件，D55 实测：create_ticket_draft 1,391 / get_device_status 1,020 /
+#      query_maintenance_ticket 1,186 / query_spare_part 1,017 / query_spare_stock 1,306 /
+#      search_fault_manual 1,403，合计 7,323 B）：装配面与资源面须逐字节相等；
+#   ② 表格夹具目录 d55-table-fixtures/**（11 件 = 7 个 pdf 二进制 + 2 个 md +
+#      FIXTURE-SHA256.txt + fixture-truth.json）：FIXTURE-SHA256.txt 是文件级哈希清单，
+#      pdf 为不可 UTF-8 解码的二进制件（本代偏差 D123 已订正其归属：7 个 pdf 全在 test 侧，
+#      main 侧 28 件资源全部可解码）。
+#
+# 不授予 -text 的对象（与 M4 首版全量 -text 的教训一致，故收窄）：
+#   测试每次全量重刷的证据件（docs\evidence\D55\**\*.jsonl、*.txt、*.log）：保持
+#   autocrlf add 归一，blob 恒 LF 与既有基线一致；其断言为解析级（非工作区字节级），
+#   checkout 行尾改写不破坏语义。本代现算 M5 仓内 .jsonl 件数 = 0（端到端留件在
+#   回归时才生成），故无需额外规则。
+#
+# 与"复制 M4 口径"的一处刻意偏离（本代偏差 D128 订正）：
+#   扫描留痕件 F-01/D121 述 M4 的 .gitattributes 为"钉 .sh=eol=lf 与交付件 LF"。
+#   实测 M4 该文件 24 行内**并无 .sh 规则、亦无 eol=lf 规则**，实际只有
+#   `*.schema.json -text` 与 D46/D47/D50 三行夹具目录授权；M5 仓内 `*.sh` 件实测
+#   **0 命中**（无 shell 脚本资产）。故本代不写 `.sh` 规则 —— 为不存在的资产加保护
+#   属无依据改动（违相关性闸门）。改按 M5 真实契约件清单落地，即本节 ①②。
+#
+# 追加边界：本文件为首建，后续代际只允许追加，不得改写上述裁决原文（L1 动前代冻结件）。
+*.schema.json -text
+D55/D55_MCP_PAVB/src/test/resources/d55-table-fixtures/** -text
+
+# ── 本代追加（D55 R01 缺陷收口，偏差 D136 处置；仅追加，未改写上文裁决原文）──
+# 依据：本代守卫含 4 处**工作区字节级**断言，而其对象不在上文 -text 册内：
+#   D55ResilienceGuardTest:355  assertEquals(8851L, Files.size(modulePom))   —— 精确等值
+#   D55ResilienceGuardTest:358  assertEquals(6240L, Files.size(parentPom))   —— 精确等值
+#   D55ResilienceGuardTest:425  Files.size(ToolExecutionService.java) 区间尺（增量 < 6000B）
+#   D55McpBoundaryGuardTest:331 readBytes(logback-spring.xml) 逐位比对尺（A-41 判据②）
+# 实测本仓 core.autocrlf=true（现算，非沿用）：fresh checkout 的 smudge 会把上述 LF 文本
+# 改写为 CRLF，则 pom 精确等值断言各多出 207 / 136 字节而判红，逐位比对尺同时失效。
+# M4/D54 线的 D50 曾因同类问题补录夹具目录（DEF-D），本代沿同一先例点名补齐。
+# 命名而非通配：只授本代断言实际指向的 4 件，不给 *.java 全局 -text（避免无边界扩张）。
+D55/D55_MCP_PAVB/pom.xml -text
+D55/pom.xml -text
+D55/D55_MCP_PAVB/src/main/resources/logback-spring.xml -text
+D55/D55_MCP_PAVB/src/main/java/com/zl/d55/tool/ToolExecutionService.java -text
+
+# ── 本代追加（D136 用户裁决：全仓 *.java eol=lf，消除 17 件 CRLF 改写风险）──
+# 依据：本轮 `git diff` 实测输出 17 条 `LF will be replaced by CRLF the next time Git
+#   touches it` 警告，去重后恰为 17 个 src/test 下的 .java 件（扩展名实测唯一取值 .java）。
+#   根因 = core.autocrlf=true + 工作区 java 实测纯 LF + 这些件不在上文 -text 册内 →
+#   下次 git add 会把库内 blob 由 LF 改写为 CRLF，造成 HEAD 内存 LF、下代提交后存 CRLF 的
+#   跨代 EOL 不一致（同族风险即 D136：字节级断言在 fresh checkout 下失真）。
+# 与上文 4 条点名 -text 的关系（本行为实测更正）：gitattributes 取【后写覆盖】语义，
+#   故本条 *.java 一旦写在点名规则之后，就会把 ToolExecutionService.java 的 text 属性由
+#   unset 改成 set（实测 `git check-attr text` 曾得 text: set / eol: lf，与首版注释断言相反）。
+#   解法 = 在本条之后【重复点名】那 4 件（见下方 RERERT），使其恢复更严的 -text 语义；
+#   其余 java 走 eol=lf（够用且零幻影），
+#   因本仓 java 实测全为 LF → checkout 后工作区字节不变 → 现存字节断言不受影响。
+# 未覆盖面（如实登记）：*.yml / *.xml / *.json / *.md 未加规则，仍随 autocrlf 归一；
+#   本轮仅就实测出现的 17 件风险面收口，不做无依据的全仓扩面。
+*.java text eol=lf
+
+# ── RE-ERT（repeat-the-named-rules）：恢复上文点名件在 *.java 之后的优先级 ──
+# 原因见上文「实测更正」：后写覆盖会把这 4 件吞进 *.java 规则。此处按字节级断言实际对象
+# 重复点名，末次匹配生效 → 回到 text: unset（-text，绝对字节）。
+# 实测（`git check-attr text eol`）：ToolExecutionService.java → text: unset；
+#   一件普通测试 java → text: set / eol: lf；D55/D55_MCP_PAVB/pom.xml → text: unset。
+D55/D55_MCP_PAVB/pom.xml -text
+D55/pom.xml -text
+D55/D55_MCP_PAVB/src/main/resources/logback-spring.xml -text
+D55/D55_MCP_PAVB/src/main/java/com/zl/d55/tool/ToolExecutionService.java -text
+
+# ---- D140：docs 整树关闭换行转换（2026-12-09，随 D138 纳入版本控制而必须）----
+# 触发事实：git add docs 对约 100 件报 "LF will be replaced by CRLF"（core.autocrlf=true 且 docs 无规则）。
+# 为何不用 text eol=lf：docs 内 17 json / 11 txt / 5 jsonl / 2 csv / 1 log 本就含 CR（前代归档与工具日志），
+#   若强制归一会改写前代证据字节，违背「证据只追加、不改写」与 L1「不动前代冻结件」。
+# 故采 -text：既不转换，也不改写——工作区字节与库内字节逐位相同，fresh checkout 不自毁本轮纯 LF 证据。
+# 顺序纪律：本段须置于 *.java text eol=lf 之后（gitattributes 后写覆盖），以保护 docs\temp_docs 内 6 件探针 java。
+docs/** -text -eol
+
+# ── 本代追加（D56 R02，A-48 用户裁决「本代处置」；仅追加，未改写上文任何裁决原文）──
+# 触发事实（本代现算，非沿用任务书数字）：D56 树 452 件（tracked 434 + untracked 18），
+#   非 java 件 43（java 409 已由上方 *.java text eol=lf 覆盖，实测 check-attr set/lf）；
+#   其中「工作区纯 LF + git check-attr text: unspecified」= **30 件**。
+#   git diff 报出的行尾改写警告只有 3 条，只覆盖本轮被触碰的 3 件（2 pom + yml），
+#   其余 27 件是上方 L66 已自认的未覆盖面（*.yml / *.xml / *.json / *.md）首次被量化。
+#   根因不变：core.autocrlf=true 且这些件无规则 → fresh checkout 的 smudge 会改写行尾。
+# 本代只点名【本代工作区字节级断言实际指向的对象】+【前代已确立同构惯例的目录】：
+#   ① 两个 pom —— 交付以精确字节入册（8114B / 10145B）；
+#   ② application.yml —— 同上（27103B / 441 行 / CR=0）；
+#   ③ logback-spring.xml —— McpTransportExposureGuardTest 断 2190B / 46 行并禁现
+#      d56-mcp-stderr，属工作区字节级尺；且它是 D165 根因（默认 ConsoleAppender 污染
+#      stdout）的对照件，必须可复现；
+#   ④ d56-table-fixtures/** —— 与上方 d55-table-fixtures 那条完全同构：FIXTURE-SHA256.txt
+#      是文件级哈希清单，7 个 pdf 为不可 UTF-8 解码的二进制件。前代已认定此类目录必须
+#      -text，D56 复制了夹具却未复制保护，属既有惯例遗漏，非新增裁决。
+# 采 -text 而非 text eol=lf：理由同上方 D140 段 —— 归一化会改写既有字节，违「证据只追加」；
+#   本代点名件实测均纯 LF，-text 后工作区字节 = 库内字节，fresh checkout 不自毁。
+# 顺序纪律：本段置于 docs/** -text -eol 之后（gitattributes 后写覆盖，若插在前代点名规则
+#   之前会被其后的 *.java / docs 规则吞掉，教训见上方「实测更正」段）。
+# 未处置面（如实登记，待裁）：D56 内 sql / js / html / css / json / yml.example /
+#   application-test.yml 等仍 text: unspecified。本代守卫不指向其字节，
+#   故按上方「避免无边界扩张」原则不擅自扩面。
+D56/pom.xml -text
+D56/D56_MIOLMS/pom.xml -text
+D56/D56_MIOLMS/src/main/resources/application.yml -text
+D56/D56_MIOLMS/src/main/resources/logback-spring.xml -text
+D56/D56_MIOLMS/src/test/resources/d56-table-fixtures/** -text
+# 本段自查副产品（登记为 A-48 扩展项）：上文风险扫描以 D56 树为范围，漏掉仓库根级件。
+# 实测 .gitattributes 自身 = 纯 LF + text: unspecified + core.autocrlf=true →
+#   fresh checkout 会把这份规则文件本身转成 CRLF，而本代交付文档以精确字节入册
+#   （7107B / 86 行为 D55 基线），行尾一改即字节数漂移、断言失真。
+# 故点名自身 -text。同类件 .gitignore 实测 CR=45（本就 CRLF），无纯 LF 断言指向，不处置。
+# 另：D55 同类面现算 23 件、D56 余 22 件，属前代冻结面与未指面对象，本代不扩面处置。
+.gitattributes -text
+D57/pom.xml -text
+D57/D57_MCP_Tool_EEQ/pom.xml -text
+D57/D57_MCP_Tool_EEQ/src/main/resources/application.yml -text
+D57/D57_MCP_Tool_EEQ/src/main/resources/logback-spring.xml -text
+D57/D57_MCP_Tool_EEQ/src/main/resources/tools/** -text
+D58/pom.xml -text
+D58/D58_MCP_RPTB/pom.xml -text
+D58/D58_MCP_RPTB/src/main/resources/application.yml -text
+D58/D58_MCP_RPTB/src/main/resources/logback-spring.xml -text
+D58/D58_MCP_RPTB/src/main/resources/tools/** -text
+D59/D59_MCP_CI/src/test/resources/d59-table-fixtures/** -text
+# ── 本代追加（A-96 用户授权，2026-12-13）：D60 点名 -text，消除 autocrlf=true 下 smudge 改写风险 ──
+# 现测口径（非沿用）：追加前 D60 的 pom.xml／application.yml／logback-spring.xml／7 个 pdf 夹具
+# 经 git check-attr 实测均为 text: unspecified、eol: unspecified → fresh checkout 会被改写行尾；
+# 其中 d60-table-fixtures 含 7 个 pdf 二进制，一旦被当文本处理即损坏（表格解析尺失效）。
+# 惯例对齐：pom/yml/logback/tools 四条同 D57、D58 段；夹具一条同 D59 的 d59-table-fixtures 那条。
+# 刻意不含 java（已由上文 *.java text eol=lf 覆盖，实测 set/lf）、不含 docs（已由 docs/** -text -eol 覆盖）。
+D60/pom.xml -text
+D60/D60_MCP_IAATB/pom.xml -text
+D60/D60_MCP_IAATB/src/main/resources/application.yml -text
+D60/D60_MCP_IAATB/src/main/resources/logback-spring.xml -text
+D60/D60_MCP_IAATB/src/main/resources/tools/** -text
+D60/D60_MCP_IAATB/src/test/resources/d60-table-fixtures/** -text
+# ── 本代追加（A-104 用户授权 2026-12-14「A-98…A-105 全部采用推荐」）：D61 点名 -text ──
+# 现测口径（非沿用）：追加前 D61 六路径 git check-attr 实测 5 条 text: unspecified（仅 *.java 得 set/lf），
+# core.autocrlf=true、core.eol 未设（D259）→ fresh checkout 会改写这些件行尾。
+# 较 D60 多一条 logback-mcp-stdio.xml：它是 Stdio 信道 logging.config 钉死件，字节被改写即信道污染回归。
+# 刻意不含 java（上文 *.java text eol=lf 已覆盖）、不含 docs（上文 docs/** -text -eol 已覆盖）、不再加 eol=lf。
+D61/pom.xml -text
+D61/D61_MCP_FATT/pom.xml -text
+D61/D61_MCP_FATT/src/main/resources/application.yml -text
+D61/D61_MCP_FATT/src/main/resources/logback-spring.xml -text
+D61/D61_MCP_FATT/src/main/resources/logback-mcp-stdio.xml -text
+D61/D61_MCP_FATT/src/main/resources/tools/** -text
+D61/D61_MCP_FATT/src/test/resources/d61-table-fixtures/** -text
