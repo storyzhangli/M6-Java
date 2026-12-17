@@ -1,0 +1,48 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< org.ai.m6.qw:D64_AW_BD >-----------------------
+[INFO] Building D64_AW_BD 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] 
+[INFO] --- dependency:3.8.1:properties (resolve-dependency-paths) @ D64_AW_BD ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ D64_AW_BD ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 28 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ D64_AW_BD ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 414 source files with javac [debug parameters release 21] to target\classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/main/java/com/zl/d64/mcp/NativeToolMcpFacade.java: Some input files use or override a deprecated API.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/main/java/com/zl/d64/mcp/NativeToolMcpFacade.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ D64_AW_BD ---
+[INFO] Copying 12 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ D64_AW_BD ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 25 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/test/java/com/zl/d64/mcp/McpBridgeFailClosedTest.java: Some input files use or override a deprecated API.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/test/java/com/zl/d64/mcp/McpBridgeFailClosedTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  35.843 s
+[INFO] Finished at: 2026-12-17T15:15:40+08:00
+[INFO] ------------------------------------------------------------------------

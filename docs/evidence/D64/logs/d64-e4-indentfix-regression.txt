@@ -1,0 +1,70 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< org.ai.m6.qw:D64_AW_BD >-----------------------
+[INFO] Building D64_AW_BD 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] 
+[INFO] --- dependency:3.8.1:properties (resolve-dependency-paths) @ D64_AW_BD ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ D64_AW_BD ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 28 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ D64_AW_BD ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 429 source files with javac [debug parameters release 21] to target\classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/main/java/com/zl/d64/mcp/NativeToolMcpFacade.java: Some input files use or override a deprecated API.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/main/java/com/zl/d64/mcp/NativeToolMcpFacade.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ D64_AW_BD ---
+[INFO] Copying 12 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ D64_AW_BD ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 32 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/test/java/com/zl/d64/mcp/McpBridgeFailClosedTest.java: Some input files use or override a deprecated API.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D64/D64_AW_BD/src/test/java/com/zl/d64/mcp/McpBridgeFailClosedTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ D64_AW_BD ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.zl.d64.workflow.DeviceIssueWorkflowTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.245 s -- in com.zl.d64.workflow.DeviceIssueWorkflowTest
+[INFO] Running com.zl.d64.workflow.NodeContractTableTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in com.zl.d64.workflow.NodeContractTableTest
+[INFO] Running com.zl.d64.workflow.WorkflowBoundaryGuardTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.164 s -- in com.zl.d64.workflow.WorkflowBoundaryGuardTest
+[INFO] Running com.zl.d64.workflow.WorkflowRepeatExecutionTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.zl.d64.workflow.WorkflowRepeatExecutionTest
+[INFO] Running com.zl.d64.workflow.WorkflowStateModelTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.zl.d64.workflow.WorkflowStateModelTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 71, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  45.690 s
+[INFO] Finished at: 2026-12-17T16:02:02+08:00
+[INFO] ------------------------------------------------------------------------

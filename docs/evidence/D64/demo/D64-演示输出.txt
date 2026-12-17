@@ -1,0 +1,71 @@
+
+=== 场景1 低风险直答 ===
+  链态=ANSWERED  工具层映射=SUCCESS  末结果=NOT_REACHED
+  逐节点留痕（|节点|结果|说明）：|AUTHZ|ACCEPTED|PRINCIPAL_TRUSTED
+    |CLASSIFY|ACCEPTED|category=SENSOR,faultCode=E-102
+    |EVIDENCE|ACCEPTED|hits=3
+    |RISK|ACCEPTED|risk=LOW
+    |RESOLVE|ACCEPTED|route=ANSWER,draftCreated=false
+    |APPROVAL|NOT_REACHED|LOW_RISK_NO_APPROVAL
+      端口调用：evidence=1, draft=0, approval=0
+  预期→链态 ANSWERED、draftCalls=0、APPROVAL=NOT_REACHED
+
+=== 场景2a 高风险落草稿 ===
+  链态=AWAITING_APPROVAL  工具层映射=null  末结果=NOT_REACHED
+  逐节点留痕（|节点|结果|说明）：|AUTHZ|ACCEPTED|PRINCIPAL_TRUSTED
+    |CLASSIFY|ACCEPTED|category=SAFETY,faultCode=SAFETY
+    |EVIDENCE|ACCEPTED|hits=2
+    |RISK|ACCEPTED|risk=HIGH
+    |RESOLVE|SUSPENDED|route=DRAFT,verdict=CREATED,draftState=DRAFT_OPEN
+    |APPROVAL|NOT_REACHED|AWAITING_HUMAN
+      端口调用：evidence=1, draft=1, approval=0
+
+=== 场景2b 管理员裁决后 ===
+  链态=APPROVED  工具层映射=SUCCESS  末结果=ACCEPTED
+  逐节点留痕（|节点|结果|说明）：|AUTHZ|ACCEPTED|PRINCIPAL_TRUSTED
+    |CLASSIFY|ACCEPTED|category=SAFETY,faultCode=SAFETY
+    |EVIDENCE|ACCEPTED|hits=2
+    |RISK|ACCEPTED|risk=HIGH
+    |RESOLVE|SUSPENDED|route=DRAFT,verdict=CREATED,draftState=DRAFT_OPEN
+    |APPROVAL|NOT_REACHED|AWAITING_HUMAN
+    |APPROVAL|ACCEPTED|verdict=ALLOWED,code=OK
+      端口调用：evidence=1, draft=1, approval=1
+  终态后重复裁决→实例已终态，禁再次裁决: APPROVED，approvalCalls=1（应为 1）
+
+=== 场景3 缺身份 fail-closed ===
+  链态=ACCESS_DENIED  工具层映射=DENIED  末结果=NOT_REACHED
+  逐节点留痕（|节点|结果|说明）：|AUTHZ|REJECTED_BY_POLICY|NO_CREDENTIAL
+    |CLASSIFY|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |EVIDENCE|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |RISK|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |RESOLVE|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |APPROVAL|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+      端口调用：evidence=0, draft=0, approval=0
+  预期→链态 ACCESS_DENIED、evidenceCalls=0、draftCalls=0
+
+=== 场景4 错主权限域 ===
+  链态=ACCESS_DENIED  工具层映射=DENIED  末结果=NOT_REACHED
+  逐节点留痕（|节点|结果|说明）：|AUTHZ|REJECTED_BY_POLICY|SCOPE_NOT_DERIVED
+    |CLASSIFY|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |EVIDENCE|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |RISK|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |RESOLVE|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+    |APPROVAL|NOT_REACHED|UPSTREAM_HALTED_AT_AUTHZ
+      端口调用：evidence=0, draft=0, approval=0
+  预期→AUTHZ=REJECTED_BY_POLICY、链态 ACCESS_DENIED、evidenceCalls=0
+
+=== 场景5 非管理员误操作不封死待办 ===
+  非管理员提交→链态=AWAITING_APPROVAL，APPROVAL=REJECTED_BY_POLICY，approvalCalls=0（应为 0）
+  随后管理员提交→链态=APPROVED，APPROVAL=ACCEPTED，approvalCalls=1（应为 1）
+
+=== 场景6 同锚重放 ===
+  实例同一性=true，replayReused=1，replayReplaced=0，draftCalls=1（应为 1）
+  在册实例数=1
+
+=== 契约面（由 NodeContracts 现取，非手写）===
+  AUTHZ -> CLASSIFY  【身份成立且可见域已派生】
+  CLASSIFY -> EVIDENCE  【类别收敛为封闭值（不可识别即 UNKNOWN）】
+  EVIDENCE -> RISK  【证据命中或合法空集】
+  RISK -> RESOLVE  【确定性路由（风险级不由模型给出）】
+  RESOLVE -> APPROVAL  【高风险：草稿已落，转人工裁决】
+  契约行数=6  节点枚举数=6  链态枚举数=9  边数=5
