@@ -1,0 +1,928 @@
+CMD: mvn -o -B test -Dtest=TransitionTableCoverageTest,StateMachineLegalTransitionTest,StateMachineIllegalTransitionTest,DuplicateEventIdempotencyTest,ConcurrentUpdateCasTest,StateRecordSensitiveGuardTest -DfailIfNoSpecifiedTests=false
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------< org.ai.m6.qw:D65_AW_SMALT >----------------------
+[INFO] Building D65_AW_SMALT 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] 
+[INFO] --- dependency:3.8.1:properties (resolve-dependency-paths) @ D65_AW_SMALT ---
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ D65_AW_SMALT ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 28 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ D65_AW_SMALT ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ D65_AW_SMALT ---
+[INFO] Copying 12 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ D65_AW_SMALT ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 39 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D65/D65_AW_SMALT/src/test/java/com/zl/d65/mcp/McpBridgeFailClosedTest.java: Some input files use or override a deprecated API.
+[INFO] /E:/AI/project/AI-Learning-one/M6-Java/D65/D65_AW_SMALT/src/test/java/com/zl/d65/mcp/McpBridgeFailClosedTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ D65_AW_SMALT ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.zl.d65.statemachine.ConcurrentUpdateCasTest
+[ERROR] Tests run: 5, Failures: 0, Errors: 5, Skipped: 0, Time elapsed: 0.137 s <<< FAILURE! -- in com.zl.d65.statemachine.ConcurrentUpdateCasTest
+[ERROR] com.zl.d65.statemachine.ConcurrentUpdateCasTest.parallelRecordsKeepTheirOwnCorrelation -- Time elapsed: 0.076 s <<< ERROR!
+java.util.concurrent.ExecutionException: java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at java.base/java.util.concurrent.FutureTask.report(FutureTask.java:122)
+	at java.base/java.util.concurrent.FutureTask.get(FutureTask.java:205)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.runRace(ConcurrentUpdateCasTest.java:67)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.parallelRecordsKeepTheirOwnCorrelation(ConcurrentUpdateCasTest.java:204)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	... 8 more
+
+[ERROR] com.zl.d65.statemachine.ConcurrentUpdateCasTest.sameEventIdRacingNeverAdvancesTwice -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.toInProgress(ConcurrentUpdateCasTest.java:105)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.sameEventIdRacingNeverAdvancesTwice(ConcurrentUpdateCasTest.java:152)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.ConcurrentUpdateCasTest.countersRemainConsistentAcrossMixedLoad -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.countersRemainConsistentAcrossMixedLoad(ConcurrentUpdateCasTest.java:252)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.ConcurrentUpdateCasTest.concurrentLegalCompetitorsProduceExactlyOneAdvance -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.toInProgress(ConcurrentUpdateCasTest.java:105)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.concurrentLegalCompetitorsProduceExactlyOneAdvance(ConcurrentUpdateCasTest.java:114)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.ConcurrentUpdateCasTest.staleBaseIsRejectedDeterministically -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.toInProgress(ConcurrentUpdateCasTest.java:105)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.staleBaseIsRejectedDeterministically(ConcurrentUpdateCasTest.java:226)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] Running com.zl.d65.statemachine.DuplicateEventIdempotencyTest
+[ERROR] Tests run: 7, Failures: 1, Errors: 3, Skipped: 0, Time elapsed: 0.039 s <<< FAILURE! -- in com.zl.d65.statemachine.DuplicateEventIdempotencyTest
+[ERROR] com.zl.d65.statemachine.DuplicateEventIdempotencyTest.replayAcrossTerminalStateKeepsSingleFinalState -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.seeded(DuplicateEventIdempotencyTest.java:41)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.replayAcrossTerminalStateKeepsSingleFinalState(DuplicateEventIdempotencyTest.java:69)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.DuplicateEventIdempotencyTest.dedupeWindowIsPerRecordNotGlobal -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.dedupeWindowIsPerRecordNotGlobal(DuplicateEventIdempotencyTest.java:119)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.DuplicateEventIdempotencyTest.storeContractRejectsMisuse -- Time elapsed: 0.008 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.NullPointerException>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.storeContractRejectsMisuse(DuplicateEventIdempotencyTest.java:175)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NullPointerException: initial
+	at java.base/java.util.Objects.requireNonNull(Objects.java:259)
+	at com.zl.d65.statemachine.InMemoryStateMachineStore.register(InMemoryStateMachineStore.java:46)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.lambda$storeContractRejectsMisuse$2(DuplicateEventIdempotencyTest.java:175)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+
+[ERROR] com.zl.d65.statemachine.DuplicateEventIdempotencyTest.replayOfAppliedEventReturnsSameRecordWithoutSideEffects -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.seeded(DuplicateEventIdempotencyTest.java:41)
+	at com.zl.d65.statemachine.DuplicateEventIdempotencyTest.replayOfAppliedEventReturnsSameRecordWithoutSideEffects(DuplicateEventIdempotencyTest.java:49)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] Running com.zl.d65.statemachine.StateMachineIllegalTransitionTest
+[ERROR] Tests run: 9, Failures: 4, Errors: 5, Skipped: 0, Time elapsed: 0.072 s <<< FAILURE! -- in com.zl.d65.statemachine.StateMachineIllegalTransitionTest
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.everyTerminalStateRejectsEveryEvent -- Time elapsed: 0.013 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.toTerminal(StateMachineIllegalTransitionTest.java:64)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.everyTerminalStateRejectsEveryEvent(StateMachineIllegalTransitionTest.java:161)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.staleSequenceIsRejectedSeparatelyFromDuplicates -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.toState(StateMachineIllegalTransitionTest.java:50)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.staleSequenceIsRejectedSeparatelyFromDuplicates(StateMachineIllegalTransitionTest.java:326)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.unknownRecordAndNonPositiveInputsFailClosed -- Time elapsed: 0.012 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.NullPointerException>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.unknownRecordAndNonPositiveInputsFailClosed(StateMachineIllegalTransitionTest.java:312)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NullPointerException: kind ����Ϊ��
+	at java.base/java.util.Objects.requireNonNull(Objects.java:259)
+	at com.zl.d65.statemachine.StateEvent.<init>(StateEvent.java:42)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.lambda$unknownRecordAndNonPositiveInputsFailClosed$19(StateMachineIllegalTransitionTest.java:313)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.engineCannotAdvanceApprovalNodeByItself -- Time elapsed: 0.004 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.engineCannotAdvanceApprovalNodeByItself(StateMachineIllegalTransitionTest.java:200)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.lambda$engineCannotAdvanceApprovalNodeByItself$3(StateMachineIllegalTransitionTest.java:202)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.selfLoopBeginIsRejectedBecauseEnumHasNoSelfEdge -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.toState(StateMachineIllegalTransitionTest.java:50)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.selfLoopBeginIsRejectedBecauseEnumHasNoSelfEdge(StateMachineIllegalTransitionTest.java:185)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.rowConstraintsRejectMissingAndMismatchedInputs -- Time elapsed: 0.004 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.rowConstraintsRejectMissingAndMismatchedInputs(StateMachineIllegalTransitionTest.java:222)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.lambda$rowConstraintsRejectMissingAndMismatchedInputs$5(StateMachineIllegalTransitionTest.java:223)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.everyOffTablePairFromNonTerminalStateIsRejected -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.everyOffTablePairFromNonTerminalStateIsRejected(StateMachineIllegalTransitionTest.java:115)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.eventTypeCannotCarryTargetState -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.eventTypeCannotCarryTargetState(StateMachineIllegalTransitionTest.java:363)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineIllegalTransitionTest.correlationRebindIsRefusedOnBothSlots -- Time elapsed: 0.005 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.correlationRebindIsRefusedOnBothSlots(StateMachineIllegalTransitionTest.java:275)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineIllegalTransitionTest.lambda$correlationRebindIsRefusedOnBothSlots$14(StateMachineIllegalTransitionTest.java:277)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] Running com.zl.d65.statemachine.StateMachineLegalTransitionTest
+[ERROR] Tests run: 8, Failures: 0, Errors: 6, Skipped: 0, Time elapsed: 0.061 s <<< FAILURE! -- in com.zl.d65.statemachine.StateMachineLegalTransitionTest
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.refusePathLandsOnRejectedByApproverWithoutErrorSummary -- Time elapsed: 0.007 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.reach(StateMachineLegalTransitionTest.java:59)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.refusePathLandsOnRejectedByApproverWithoutErrorSummary(StateMachineLegalTransitionTest.java:165)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.lowRiskHappyPathProducesAnsweredRecordWithFullShape -- Time elapsed: 0.005 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.lowRiskHappyPathProducesAnsweredRecordWithFullShape(StateMachineLegalTransitionTest.java:113)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.denyAtChainHeadKeepsFailureCategoryVisible -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.denyAtChainHeadKeepsFailureCategoryVisible(StateMachineLegalTransitionTest.java:186)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.highRiskPathSuspendsThenApprovesKeepingDraftCorrelation -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.reach(StateMachineLegalTransitionTest.java:59)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.highRiskPathSuspendsThenApprovesKeepingDraftCorrelation(StateMachineLegalTransitionTest.java:140)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.versionChainIsStrictlyMonotonicAcrossEveryEvent -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.versionChainIsStrictlyMonotonicAcrossEveryEvent(StateMachineLegalTransitionTest.java:205)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateMachineLegalTransitionTest.allFourteenEdgesAreExecutableAndLandOnTheirTarget -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.StateMachineLegalTransitionTest.allFourteenEdgesAreExecutableAndLandOnTheirTarget(StateMachineLegalTransitionTest.java:77)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] Running com.zl.d65.statemachine.StateRecordSensitiveGuardTest
+[ERROR] Tests run: 10, Failures: 0, Errors: 3, Skipped: 0, Time elapsed: 0.145 s <<< FAILURE! -- in com.zl.d65.statemachine.StateRecordSensitiveGuardTest
+[ERROR] com.zl.d65.statemachine.StateRecordSensitiveGuardTest.enginePathNeverPersistsRawDetail -- Time elapsed: 0.004 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateRecordSensitiveGuardTest.enginePathNeverPersistsRawDetail(StateRecordSensitiveGuardTest.java:173)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateRecordSensitiveGuardTest.correlationSlotLengthIsBoundedOnOpenRecord -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.StateRecordSensitiveGuardTest.correlationSlotLengthIsBoundedOnOpenRecord(StateRecordSensitiveGuardTest.java:213)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.StateRecordSensitiveGuardTest.everyStateErrorKindMapsToExistingResultCodeName -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.StateRecordSensitiveGuardTest.everyStateErrorKindMapsToExistingResultCodeName(StateRecordSensitiveGuardTest.java:281)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] Running com.zl.d65.statemachine.TransitionTableCoverageTest
+[ERROR] Tests run: 11, Failures: 0, Errors: 11, Skipped: 0, Time elapsed: 0.034 s <<< FAILURE! -- in com.zl.d65.statemachine.TransitionTableCoverageTest
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.describeOutputMatchesRowCountAndCarriesNoFreeText -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.describeOutputMatchesRowCountAndCarriesNoFreeText(TransitionTableCoverageTest.java:181)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.enumEdgesAllCoveredExactlyOnce -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.enumEdgesAllCoveredExactlyOnce(TransitionTableCoverageTest.java:62)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.rowCountEqualsEnumEdgeSum -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.rowCountEqualsEnumEdgeSum(TransitionTableCoverageTest.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.fromKindPairIsUniqueFunction -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.fromKindPairIsUniqueFunction(TransitionTableCoverageTest.java:88)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.everyRowIsAdmittedByEnum -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.everyRowIsAdmittedByEnum(TransitionTableCoverageTest.java:50)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.findAndOutgoingQueriesAgreeWithRows -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.findAndOutgoingQueriesAgreeWithRows(TransitionTableCoverageTest.java:156)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.tableIsImmutableView -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.tableIsImmutableView(TransitionTableCoverageTest.java:197)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.allEventKindsAndAllStatesAreUsed -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.allEventKindsAndAllStatesAreUsed(TransitionTableCoverageTest.java:98)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.rowConstraintsAreUsable -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.rowConstraintsAreUsable(TransitionTableCoverageTest.java:111)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.terminalRowsCarryNoPendingHumanState -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.terminalRowsCarryNoPendingHumanState(TransitionTableCoverageTest.java:143)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[ERROR] com.zl.d65.statemachine.TransitionTableCoverageTest.approvalNodeAppearsOnlyInHumanOrAbortRows -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+	at com.zl.d65.statemachine.TransitionTableCoverageTest.approvalNodeAppearsOnlyInHumanOrAbortRows(TransitionTableCoverageTest.java:126)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.NullPointerException [in thread "pool-2-thread-7"]
+	at com.zl.d65.statemachine.TransitionTable.rowsOf(TransitionTable.java:79)
+	at com.zl.d65.statemachine.TransitionTable.validate(TransitionTable.java:248)
+	at com.zl.d65.statemachine.TransitionTable.build(TransitionTable.java:176)
+	at com.zl.d65.statemachine.TransitionTable.<clinit>(TransitionTable.java:36)
+	at com.zl.d65.statemachine.WorkflowStateMachine.submit(WorkflowStateMachine.java:197)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$parallelRecordsKeepTheirOwnCorrelation$4(ConcurrentUpdateCasTest.java:195)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$classify$1(ConcurrentUpdateCasTest.java:78)
+	at com.zl.d65.statemachine.ConcurrentUpdateCasTest.lambda$runRace$0(ConcurrentUpdateCasTest.java:62)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   DuplicateEventIdempotencyTest.storeContractRejectsMisuse:175 Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.NullPointerException>
+[ERROR]   StateMachineIllegalTransitionTest.correlationRebindIsRefusedOnBothSlots:275 Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+[ERROR]   StateMachineIllegalTransitionTest.engineCannotAdvanceApprovalNodeByItself:200 Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+[ERROR]   StateMachineIllegalTransitionTest.rowConstraintsRejectMissingAndMismatchedInputs:222 Unexpected exception type thrown, expected: <com.zl.d65.statemachine.WorkflowStateMachine.IllegalTransitionException> but was: <java.lang.NoClassDefFoundError>
+[ERROR]   StateMachineIllegalTransitionTest.unknownRecordAndNonPositiveInputsFailClosed:312 Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.NullPointerException>
+[ERROR] Errors: 
+[ERROR]   ConcurrentUpdateCasTest.concurrentLegalCompetitorsProduceExactlyOneAdvance:114->toInProgress:105 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   ConcurrentUpdateCasTest.countersRemainConsistentAcrossMixedLoad:252 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   ConcurrentUpdateCasTest.parallelRecordsKeepTheirOwnCorrelation:204->runRace:67 ? Execution java.lang.NoClassDefFoundError: Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   ConcurrentUpdateCasTest.sameEventIdRacingNeverAdvancesTwice:152->toInProgress:105 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   ConcurrentUpdateCasTest.staleBaseIsRejectedDeterministically:226->toInProgress:105 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   DuplicateEventIdempotencyTest.dedupeWindowIsPerRecordNotGlobal:119 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   DuplicateEventIdempotencyTest.replayAcrossTerminalStateKeepsSingleFinalState:69->seeded:41 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   DuplicateEventIdempotencyTest.replayOfAppliedEventReturnsSameRecordWithoutSideEffects:49->seeded:41 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineIllegalTransitionTest.eventTypeCannotCarryTargetState:363 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineIllegalTransitionTest.everyOffTablePairFromNonTerminalStateIsRejected:115 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineIllegalTransitionTest.everyTerminalStateRejectsEveryEvent:161->toTerminal:64 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineIllegalTransitionTest.selfLoopBeginIsRejectedBecauseEnumHasNoSelfEdge:185->toState:50 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineIllegalTransitionTest.staleSequenceIsRejectedSeparatelyFromDuplicates:326->toState:50 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.allFourteenEdgesAreExecutableAndLandOnTheirTarget:77 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.denyAtChainHeadKeepsFailureCategoryVisible:186 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.highRiskPathSuspendsThenApprovesKeepingDraftCorrelation:140->reach:59 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.lowRiskHappyPathProducesAnsweredRecordWithFullShape:113 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.refusePathLandsOnRejectedByApproverWithoutErrorSummary:165->reach:59 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateMachineLegalTransitionTest.versionChainIsStrictlyMonotonicAcrossEveryEvent:205 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateRecordSensitiveGuardTest.correlationSlotLengthIsBoundedOnOpenRecord:213 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateRecordSensitiveGuardTest.enginePathNeverPersistsRawDetail:173 ? NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   StateRecordSensitiveGuardTest.everyStateErrorKindMapsToExistingResultCodeName:281 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.allEventKindsAndAllStatesAreUsed:98 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.approvalNodeAppearsOnlyInHumanOrAbortRows:126 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.describeOutputMatchesRowCountAndCarriesNoFreeText:181 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.enumEdgesAllCoveredExactlyOnce:62 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.everyRowIsAdmittedByEnum:50 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.findAndOutgoingQueriesAgreeWithRows:156 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.fromKindPairIsUniqueFunction:88 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.rowConstraintsAreUsable:111 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.rowCountEqualsEnumEdgeSum:43 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.tableIsImmutableView:197 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[ERROR]   TransitionTableCoverageTest.terminalRowsCarryNoPendingHumanState:143 NoClassDefFound Could not initialize class com.zl.d65.statemachine.TransitionTable
+[INFO] 
+[ERROR] Tests run: 50, Failures: 5, Errors: 33, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  29.600 s
+[INFO] Finished at: 2026-12-18T13:50:10+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project D65_AW_SMALT: There are test failures.
+[ERROR] 
+[ERROR] See E:\AI\project\AI-Learning-one\M6-Java\D65\D65_AW_SMALT\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

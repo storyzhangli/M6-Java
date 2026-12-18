@@ -1,0 +1,63 @@
+CMD: javac -encoding UTF-8 -cp target\classes -d docs\temp_docs\D65\dumpclasses D65Demo.java
+     java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp target\classes;docs\temp_docs\D65\dumpclasses D65Demo
+环境: JDK21 / Maven 3.9.16 离线 / 时钟常量 1766000000
+
+
+=== 段1 状态表 14 行（运行时读 TransitionTable，非手抄） ===
+CREATED -[BEGIN]-> IN_PROGRESS | steps=AUTHZ,CLASSIFY,EVIDENCE,RISK,RESOLVE | nullStep=false | outcomes=accepted,empty,suspended,degraded | nullOutcome=false | monotonic=true | error=false | draft=false
+CREATED -[ANSWER]-> ANSWERED | steps=RESOLVE | nullStep=false | outcomes=accepted,empty | nullOutcome=false | monotonic=true | error=false | draft=false
+CREATED -[SUSPEND]-> AWAITING_APPROVAL | steps=RESOLVE | nullStep=false | outcomes=suspended | nullOutcome=false | monotonic=true | error=false | draft=true
+CREATED -[DENY]-> ACCESS_DENIED | steps=AUTHZ,RISK | nullStep=false | outcomes=rejected_by_policy | nullOutcome=false | monotonic=true | error=true | draft=false
+CREATED -[ABORT_INPUT]-> ABORTED_INPUT | steps=AUTHZ,CLASSIFY,EVIDENCE,RISK,RESOLVE,APPROVAL | nullStep=true | outcomes=input_rejected | nullOutcome=false | monotonic=true | error=true | draft=false
+CREATED -[ABORT_BACKEND]-> ABORTED_BACKEND | steps=AUTHZ,CLASSIFY,EVIDENCE,RISK,RESOLVE,APPROVAL | nullStep=true | outcomes=backend_unavailable | nullOutcome=false | monotonic=true | error=true | draft=false
+IN_PROGRESS -[ANSWER]-> ANSWERED | steps=RESOLVE | nullStep=false | outcomes=accepted,empty | nullOutcome=false | monotonic=true | error=false | draft=false
+IN_PROGRESS -[SUSPEND]-> AWAITING_APPROVAL | steps=RESOLVE | nullStep=false | outcomes=suspended | nullOutcome=false | monotonic=true | error=false | draft=true
+IN_PROGRESS -[DENY]-> ACCESS_DENIED | steps=AUTHZ,RISK | nullStep=false | outcomes=rejected_by_policy | nullOutcome=false | monotonic=true | error=true | draft=false
+IN_PROGRESS -[ABORT_INPUT]-> ABORTED_INPUT | steps=AUTHZ,CLASSIFY,EVIDENCE,RISK,RESOLVE,APPROVAL | nullStep=true | outcomes=input_rejected | nullOutcome=false | monotonic=true | error=true | draft=false
+IN_PROGRESS -[ABORT_BACKEND]-> ABORTED_BACKEND | steps=AUTHZ,CLASSIFY,EVIDENCE,RISK,RESOLVE,APPROVAL | nullStep=true | outcomes=backend_unavailable | nullOutcome=false | monotonic=true | error=true | draft=false
+AWAITING_APPROVAL -[GRANT]-> APPROVED | steps=APPROVAL | nullStep=false | outcomes=accepted | nullOutcome=false | monotonic=true | error=false | draft=true
+AWAITING_APPROVAL -[REFUSE]-> REJECTED_BY_APPROVER | steps=APPROVAL | nullStep=false | outcomes=rejected_by_policy | nullOutcome=false | monotonic=true | error=false | draft=true
+AWAITING_APPROVAL -[ABORT_BACKEND]-> ABORTED_BACKEND | steps=APPROVAL | nullStep=false | outcomes=backend_unavailable | nullOutcome=false | monotonic=true | error=true | draft=false
+
+=== 段2 合法链 CREATED→IN_PROGRESS→AWAITING_APPROVAL 与推进留痕 ===
+  留痕 → ExecutionRecord[R-DEMO-A, v0, CREATED, step=-, outcome=-, seq=0, summary=-]
+  留痕 → ExecutionRecord[R-DEMO-A, v1, IN_PROGRESS, step=AUTHZ, outcome=ACCEPTED, seq=1, summary=-]
+  留痕 → ExecutionRecord[R-DEMO-A, v2, AWAITING_APPROVAL, step=RESOLVE, outcome=SUSPENDED, seq=2, summary=-]
+
+=== 段3 表外跳转 CREATED -[GRANT]-> APPROVED 被拒（D64 运行时不拒，本层拒） ===
+  已拒 GRANT → 原因码位 REJECT_NOT_IN_TABLE
+
+=== 段4 终态封闭：ANSWERED 之后八类事件全拒 ===
+  当前链态 = ANSWERED
+  已拒 BEGIN → 原因码位 REJECT_TERMINAL
+  已拒 ANSWER → 原因码位 REJECT_TERMINAL
+  已拒 SUSPEND → 原因码位 REJECT_TERMINAL
+  已拒 DENY → 原因码位 REJECT_TERMINAL
+  已拒 ABORT_INPUT → 原因码位 REJECT_TERMINAL
+  已拒 ABORT_BACKEND → 原因码位 REJECT_TERMINAL
+  已拒 GRANT → 原因码位 REJECT_TERMINAL
+  已拒 REFUSE → 原因码位 REJECT_TERMINAL
+
+=== 段5 重放幂等：同 eventId 再投，版本与留痕都不动 ===
+  重放形态 = DUPLICATE note=DUPLICATE_EVENT
+  版本 2 → 2
+  留痕条数 3 → 3
+
+=== 段6 并发：同一 v1 基准 8 线程抢 SUSPEND／DENY 两条合法边 ===
+  applied=1 版本冲突=6 非法=1 乱序=0
+  胜出链态 = ExecutionRecord[R-DEMO-D, v2, AWAITING_APPROVAL, step=RESOLVE, outcome=SUSPENDED, seq=16, summary=-]
+  胜出留痕条数 = 3
+
+=== 段7 摘要边界：一句人话故障描述 vs 疑似提示词正文 ===
+  普通故障描述 → 摘要 = MODEL_UNAVAILABLE: 向量库连接被拒，检查 d65.rag.top-k 配置
+  是否脱敏 = false
+  原文码点数 = 77
+  敏感形态 → 摘要 = MODEL_UNAVAILABLE#2371cc32acbc
+  是否脱敏 = true；保留原始码点数 = 77
+  链态串回带原文 = false
+
+=== 段8 计数位与拒绝原因分布 ===
+  applied=16 duplicate=1 rejected=10 conflict=6 stale=0
+  拒绝原因分布 = {REJECT_NOT_IN_TABLE=2, REJECT_TERMINAL=8}
+  记录条数 = 6；CAS 成功=10；CAS 冲突=6
+

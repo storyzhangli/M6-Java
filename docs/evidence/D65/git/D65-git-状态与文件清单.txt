@@ -1,0 +1,90 @@
+D65 本代 git 状态、交付件清单与口径位（落码收工阶段现采，禁引用历史数字）
+生成时间口径：2026-12-18（用户本地）／采集方式见文末「7 命令与口径」
+
+== 1 git（M6-Java 仓，一律 git -C 绝对路径） ==
+  HEAD            : aaf7bd2
+  branch          : master
+  commit 总数      : 4
+  最近提交标题      : D65 项目基础骨架
+  core.autocrlf   : true
+  origin          : git@github.com:storyzhangli/M6-Java.git
+  status --porcelain=v1 行数 : 4（终态；两份文档落盘后重采，与首轮 3 行的差额＝docs/proj_docs/D65/）
+    ?? D65/D65_AW_SMALT/src/main/java/com/zl/d65/statemachine/
+    ?? D65/D65_AW_SMALT/src/test/java/com/zl/d65/statemachine/
+    ?? docs/evidence/D65/
+    ?? docs/proj_docs/D65/
+  status --porcelain=v1 -uall 展开行数 : 35（main 10＋test 7＋evidence 16＋proj_docs 2）
+
+  diff --stat HEAD（既有件改动）: 空 → 迁入件与既有件零改动（482 main＋22 既有 test）（口径：git 只报已跟踪件差异，未跟踪新包不出现
+  git 写操作：本代未 commit、未 push、未 add（**E-9 已裁：不做**，与 D56-②／D63-R5／D64-⑦ 同取向）
+
+== 2 .gitignore 判定（git check-ignore -v） ==
+  docs/temp_docs/D65/x.md → .gitignore:40:/docs/temp_docs/	docs/temp_docs/D65/x.md
+  logs/D65/x.txt → .gitignore:41:/logs/*	logs/D65/x.txt
+  docs/proj_docs/D65/x.md → 未忽略
+  docs/evidence/D65/x.md → 未忽略
+  D65/D65_AW_SMALT/src/main/java/com/zl/d65/statemachine/TransitionTable.java → 未忽略
+  D65/D65_AW_SMALT/target/classes/x.class → .gitignore:7:target/	D65/D65_AW_SMALT/target/classes/x.class
+
+== 3 本代 main 10 件（字节／行／CR／BOM） ==
+ErrorSummary.java                8199B  189 行  CR=0  BOM=False
+ExecutionRecord.java            10302B  201 行  CR=0  BOM=False
+InMemoryStateMachineStore.java   7724B  185 行  CR=0  BOM=False
+StateErrorKind.java              2997B   69 行  CR=0  BOM=False
+StateEvent.java                  3458B   64 行  CR=0  BOM=False
+StateEventKind.java              3110B   71 行  CR=0  BOM=False
+StateMachineStore.java           3497B   72 行  CR=0  BOM=False
+TransitionRow.java               4872B  137 行  CR=0  BOM=False
+TransitionTable.java            15704B  300 行  CR=0  BOM=False
+WorkflowStateMachine.java       16655B  380 行  CR=0  BOM=False
+  main 合计 10 件字节 = 76518
+== 4 本代 test 7 件（6 用例件＋1 源码尺支撑件） ==
+ConcurrentUpdateCasTest.java          16367B  294 行  CR=0  BOM=False  行首@Test=5
+DuplicateEventIdempotencyTest.java    12392B  208 行  CR=0  BOM=False  行首@Test=7
+StateMachineIllegalTransitionTest.java  22479B  369 行  CR=0  BOM=False  行首@Test=9
+StateMachineLegalTransitionTest.java  17771B  280 行  CR=0  BOM=False  行首@Test=8
+StateMachineSourceScan.java            7465B  203 行  CR=0  BOM=False  行首@Test=0
+StateRecordSensitiveGuardTest.java    16205B  288 行  CR=0  BOM=False  行首@Test=10
+TransitionTableCoverageTest.java      10007B  208 行  CR=0  BOM=False  行首@Test=11
+  test 合计 7 件字节 = 102686；main＋test 17 件字节 = 179204
+
+== 5 源侧测试口径（行首锚定，现采） ==
+  *Test.java 件数 = 33（config 1／mcp 21／statemachine 6／workflow 5）
+  行首 @Test = 299；@ParameterizedTest = 5；@RepeatedTest = 0；方法体合计 = 304
+  其中 statemachine 6 件 @Test = 50（与实跑 50 一致，无参数化）
+  非 Test 后缀支撑件 = 6：GuardSourceScanner, McpClientAssemblyFixture, McpTestServerMain, StateMachineSourceScan, ScriptedWorkflowPorts, WorkflowSourceScan
+  口径说明：方法体 304 与全模块实跑 324 的差额＝参数化按实参展开；子串匹配 @Test 会得 305（含 javadoc 内引用），故本代统一行首锚定
+
+== 6 状态机口径位（现采） ==
+  WorkflowStatus 值 = 9（6 非终态＋... 口径见 contracts 件；本代只读未改）
+  WorkflowNode 值 = 6
+  NodeOutcome 值 = 8
+  StateEventKind 值 = 8
+  StateErrorKind 值 = 11
+  TransitionTable rows.add( 命中 = 14；EDGE_COUNT 常量 = 14
+  ExecutionRecord 组件 12 位：recordId, runId, status, currentStep, lastOutcome, sessionId, ticketDraftId, version, lastEventId, lastEventSeq, errorSummary, epochSecond
+  常量位：ErrorSummary.MAX_CODEPOINTS=160；FINGERPRINT_HEX_LENGTH=12；ExecutionRecord.MAX_CORRELATION_LENGTH=64；MAX_EVENT_WINDOW=64；MAX_HISTORY_WINDOW=64
+
+== 7 命令与口径 ==
+  git -C <repo> rev-parse／rev-list --count／log -1 --pretty=format:%s／status --porcelain=v1／diff --stat HEAD／check-ignore -v／config --get core.autocrlf
+  [IO.File]::ReadAllText(path,UTF8) 计行与 CR；ReadAllBytes 判 BOM；Get-Item.Length 计字节
+  正则：(?m)^[ \t]*@Test\b／(?m)^[ \t]*@ParameterizedTest\b／(?m)^[ \t]*@RepeatedTest\b／(?m)^[ \t]{4}[A-Z][A-Z0-9_]*[,(;]／rows\.add\(
+
+== 8 本代实跑结果位（详见同目录 D65-实测数字与验证台账.md） ==
+  择跑 6 件（含留痕断言）：Tests run 50／F 0／E 0／S 0 → logs\d65-t6-statemachine-with-history.txt，BUILD SUCCESS
+  全模块：Tests run 324／F 4／E 0／S 6，163 s → logs\d65-t5-full-module-tests.txt（4F 全在 McpClientTimeoutTest，6S 全在 NativeToolsProductionChainTest，均为迁入既有失败面）
+  演示：javac＋java 八段现场输出，退出码 0 → logs\d65-d1-demo-run.txt（副本见 demo\D65-演示输出.txt）
+
+== 9 交付件终态现采（裁决登记后重测；本件自身字节不列，避免自指） ==
+文档1（项目迭代全量记录）                        19862B  245 行  CR=0
+文档2（技术说明与操作实践指南）                     22196B  297 行  CR=0
+台账（含 §9 裁决登记）                        16905B  147 行  CR=0
+跨代失败面比对                               4004B   44 行  CR=0
+contracts（状态表与状态机图）                  10830B  149 行  CR=0
+demo（演示输出）                            4898B   64 行  CR=0
+任务书（含 §5.9 修订与 §7 裁决）                15211B  124 行  CR=0
+扫描留痕                                  9335B   92 行  CR=0
+D65StateDump.java                    12941B  238 行  CR=0
+D65Demo.java                         10296B  189 行  CR=0
+logs\D65 与 evidence\D65\logs         11／11 件
+  注：本节现采时刻＝2026-12-18 裁决登记完成后；文档1 的行数在其自身最后一次写入后未再变动
