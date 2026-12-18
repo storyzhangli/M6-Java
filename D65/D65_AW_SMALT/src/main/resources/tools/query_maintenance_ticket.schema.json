@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d45/tools/query_maintenance_ticket.schema.json",
+  "title": "query_maintenance_ticket inputSchema",
+  "description": "T3 R2 只读候选投影。数据源 MISSING（无工单表；FaultTicketCandidate 仅对话内不落库；FormalTicketPort 结构级禁用）。执行体后轮且默认禁用；本轮交付契约。禁身份字段（H2）；禁建单/派单参数。谓词约束：至少一个过滤条件（防全量枚举，LLM06）。",
+  "type": "object",
+  "properties": {
+    "deviceSerial": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{4,64}$"
+    },
+    "faultCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9._-]{1,64}$"
+    },
+    "timeFrom": {
+      "type": "string",
+      "description": "ISO 日期下界（候选投影时间窗，D46 起台账化后生效）",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "timeTo": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+  },
+  "anyOf": [
+    { "required": ["deviceSerial"] },
+    { "required": ["faultCode"] },
+    { "required": ["timeFrom"] }
+  ],
+  "additionalProperties": false
+}

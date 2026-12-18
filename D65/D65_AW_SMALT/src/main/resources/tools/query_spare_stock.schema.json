@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d65/tools/query_spare_stock.schema.json",
+  "title": "query_spare_stock inputSchema",
+  "description": "T5 R2（授权②建模）：备件库存台账只读查询。partCode 与 deviceModel 二者必居其一（防全表枚举，LLM06 过度代理同闸）；数据源=one_spare_stock（H12 前缀令建表，KP9 快照实证）。availability 四态封闭 IN_STOCK/OUT_OF_STOCK/UNKNOWN/STALE；quantity NULL=未知与 0=零库存语义不同禁折叠（KP10）；STALE 是成功态非失败态（§8.3）。禁身份字段入出参（H3）；本工具出参禁含手册摘录语义（H13 双轨互斥）。数据源不可达走 5030 DATA_SOURCE_UNAVAILABLE（映射 BACKEND_FAIL，D15，禁进权限矩阵）。",
+  "type": "object",
+  "properties": {
+    "partCode": {
+      "type": "string",
+      "description": "备件编码（精确谓词）",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "deviceModel": {
+      "type": "string",
+      "description": "设备型号（范围谓词，返回该型号关联备件库存记录）",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "oneOf": [
+    { "required": ["partCode"] },
+    { "required": ["deviceModel"] }
+  ],
+  "additionalProperties": false
+}
