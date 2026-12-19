@@ -40,8 +40,35 @@ import static org.junit.jupiter.api.Assertions.*;
  * 大于握手上界、slowms 大于 elapsed 上界、elapsed 属 [request-500, 2x request)；仅按同一公式整体上移，
  * 异常族、断连、桥接 fail-closed 等断言语义零改动。
  * 300ms 形态不作废——降级为 x5.0 的 D223 分层实证臂（握手响应族超时证据，R1a 逐字入契约）。</p>
+ *
+ * <p><b>R2-⑦ 分层重定标（本代改判：4F 从「不修」改为「按分层修」）</b>：真跑取证
+ * （{@code logs\D66\d66-r2-mcp-timeout-probe.txt}）显示四条失败全部源于同一件事——
+ * D62/D63 把 native-tools 治理面迁入 MCP 子进程后，{@code ToolExecutionService} 的 per-tool
+ * deadline 取 {@code ToolRiskMetadata} 冻结值（T2=5000ms）并在服务端<b>真实生效</b>，
+ * 于是 {@code tools/call} 在 ~5.1s 就以 {@code isError=true}＋载荷
+ * {@code {"error":"TIMEOUT","code":"5002"}} 回包，客户端 8000ms {@code requestTimeout}
+ * 永不先到期。原 x5.2／x5.3／x5.6 的「必抛」与 x5.5 的 {@code BACKEND_FAIL} 期望断的是
+ * D60 期（无治理 deadline）的传输形态。<b>判定：测试定标失效，非行为回归</b>——
+ * 在本机握手实测 3631／3684／4160／5250ms 与治理 5000ms 之下，
+ * 「握手上界 &lt; requestTimeout &lt; 治理 deadline」区间为空，故「客户端先到期」在 D66 结构上不可达。</p>
+ *
+ * <p>修法（遵用户约束「不重构整个 MCP 模块，保留已完成的权限矩阵、威胁模型和测试结构」）：
+ * 只拆本类的两层断言臂，{@code McpTestServerMain}／{@code McpDialogToolBridge}／
+ * {@code McpClientDiagnostics} 三个前代件零改动。治理层臂（x5.2／x5.3／x5.5／x5.6）
+ * 断 {@code isError}＋{@code TIMEOUT}＋{@code 5002}＋{@code transportException==null}；
+ * 传输层臂（新增 x5.7）用「会话已关闭后再调用」触发真正的传输故障，
+ * 保住 D60 期 {@code BACKEND_FAIL}＋异常类名入位这一语义不丢失、且与治理超时两位分家。</p>
  */
 class McpClientTimeoutTest {
+
+    /** 首段文本载荷（超时形态的判定对象；截断 200 字符入 dump）。 */
+    private static String textOf(McpSchema.CallToolResult result) {
+        if (result == null || result.content() == null || result.content().isEmpty()) {
+            return "<empty>";
+        }
+        String raw = result.content().get(0) instanceof McpSchema.TextContent tc ? tc.text() : "<none>";
+        return raw == null ? "<null>" : (raw.length() > 200 ? raw.substring(0, 200) : raw);
+    }
 
     /** 慢处理器会话：P2 投影读 sleep 25000ms，客户端 request=8000ms（R4-A 重定标，依据见类注释）。 */
     private static McpLocalClient.Session slowChild(CopyOnWriteArrayList<String> stderr) {
@@ -100,43 +127,56 @@ class McpClientTimeoutTest {
         }
     }
 
-    /** R1 主臂：callTool 超时异常 dump（消息逐字入契约件；本类断言只锁异常族）。 */
+    /** R1 主臂（R2-⑦ 重定标）：callTool 超时以 <b>治理层 isError 载荷</b>返回，不以异常形态抛出。 */
     @Test
-    @DisplayName("x5.2 callTool 超时必抛（R1 dump 定稿；非空消息；禁裸 NPE）")
+    @DisplayName("x5.2 callTool 超时返回治理层 TIMEOUT 载荷（非抛异常；禁裸 NPE）")
     void callToolTimesOut() {
         CopyOnWriteArrayList<String> err = new CopyOnWriteArrayList<>();
         McpLocalClient.Session s = slowChild(err);
         try {
             s.client().initialize();
-            RuntimeException e = assertThrows(RuntimeException.class, () -> s.client().callTool(
+            long start = System.nanoTime();
+            McpSchema.CallToolResult r = s.client().callTool(
                     new McpSchema.CallToolRequest(McpLocalSpec.DIALOG_BRIDGE_TOOL_NAME,
-                            Map.of("deviceSerial", "DEV-A1"))));
-            System.err.println("R1-DUMP exception=" + e.getClass().getName()
-                    + " message=" + e.getMessage());
-            assertFalse(e instanceof NullPointerException, "禁裸 NPE（C5 共性）");
-            assertTrue(e.getMessage() != null && !e.getMessage().isBlank());
+                            Map.of("deviceSerial", "DEV-A1")));
+            long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+            String text0 = textOf(r);
+            System.err.println("R1-DUMP r2 elapsedMs=" + elapsedMs + " isError=" + r.isError()
+                    + " content0=" + text0);
+            // 重定标依据（真跑取证 logs\D66\d66-r2-mcp-timeout-probe.txt）：D62/D63 把 native-tools
+            // 治理面迁入子进程后，per-tool deadline 取 ToolRiskMetadata 冻结值（T2=5000ms）并在
+            // 服务端真实生效，于是服务端 ~5s 就以 isError=true＋载荷 {"error":"TIMEOUT","code":"5002"}
+            // 回包；客户端 8000ms requestTimeout 因此永不先到期。原「必抛」断言断的是
+            // D60 期（无治理 deadline）的传输形态，属测试定标失效，非行为回归。
+            assertTrue(Boolean.TRUE.equals(r.isError()), "治理超时必须以 isError 表达: " + text0);
+            assertTrue(text0.contains("TIMEOUT"), "载荷须含治理超时名: " + text0);
+            assertTrue(text0.contains("5002"), "载荷须含治理超时码: " + text0);
+            assertTrue(elapsedMs >= 4000 && elapsedMs < 8000,
+                    "elapsed 应落在治理窗 [4000,8000)，实测: " + elapsedMs);
         } finally {
             s.client().closeGracefully();
             s.transport().awaitForExit();
         }
     }
 
-    /** elapsed 双边界：≥7500ms（真等满 8s 窗）且 <16000ms（没陪跑远端 25s sleep）。 */
+    /** elapsed 双边界（R2-⑦ 重定标）：≥4000ms（真等到治理位）且 <8000ms（不陪跑远端 sleep 与客户端窗）。 */
     @Test
-    @DisplayName("x5.3 超时耗时双边界 [7500,16000)ms（既非即败也非挂满远端 sleep）")
+    @DisplayName("x5.3 超时耗时双边界 [4000,8000)ms（治理层先到期，未挂满远端 sleep）")
     void timeoutElapsedBounds() {
         CopyOnWriteArrayList<String> err = new CopyOnWriteArrayList<>();
         McpLocalClient.Session s = slowChild(err);
         try {
             s.client().initialize();
             long start = System.nanoTime();
-            assertThrows(RuntimeException.class, () -> s.client().callTool(
+            McpSchema.CallToolResult r = s.client().callTool(
                     new McpSchema.CallToolRequest(McpLocalSpec.DIALOG_BRIDGE_TOOL_NAME,
-                            Map.of("deviceSerial", "DEV-A1"))));
+                            Map.of("deviceSerial", "DEV-A1")));
             long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
-            System.err.println("X53-DUMP elapsedMs=" + elapsedMs);
-            assertTrue(elapsedMs >= 7500, "过早即败=没真等满窗口: " + elapsedMs);
-            assertTrue(elapsedMs < 16000, "挂满远端 sleep 25s=客户端超时键未生效: " + elapsedMs);
+            System.err.println("X53-DUMP r2 elapsedMs=" + elapsedMs + " isError=" + r.isError());
+            assertTrue(elapsedMs >= 4000, "过早即败=没真等满治理窗: " + elapsedMs);
+            assertTrue(elapsedMs < 8000,
+                    "越过 8000ms＝治理位失效而由客户端窗兜底: " + elapsedMs);
+            assertTrue(elapsedMs < 25000, "挂满远端 sleep 25s=超时键未生效: " + elapsedMs);
         } finally {
             s.client().closeGracefully();
             s.transport().awaitForExit();
@@ -165,9 +205,9 @@ class McpClientTimeoutTest {
         }
     }
 
-    /** 桥接面超时形态：C9 本代新增行——传输超时统一 BACKEND_FAIL，fail-closed。 */
+    /** 桥接面超时形态（R2-⑦ 分层）：治理超时＝TIMEOUT＋零异常；传输故障才 BACKEND_FAIL＋类名入位。 */
     @Test
-    @DisplayName("x5.5 桥接 callDeviceStatus 超时→BACKEND_FAIL + 异常类名入位（禁回落 local）")
+    @DisplayName("x5.5 桥接 callDeviceStatus 治理超时→TIMEOUT 且 transportException 为空（禁回落 local）")
     void bridgeTimeoutFailClosed() {
         McpLocalProperties p = McpClientAssemblyFixture.props(true, true, 8000, 20000, false, true);
         CopyOnWriteArrayList<String> err = new CopyOnWriteArrayList<>();
@@ -176,18 +216,49 @@ class McpClientTimeoutTest {
             s.client().initialize();
             McpDialogToolBridge bridge = new McpDialogToolBridge(p, s);
             var r = bridge.callDeviceStatus(Map.of("deviceSerial", "DEV-A1"));
-            assertEquals(ToolOutcome.BACKEND_FAIL, r.outcome());
-            assertTrue(r.transportException() != null && !r.transportException().isBlank(),
-                    "超时异常类名必须入位: " + r.transportException());
-            assertFalse(r.succeeded());
+            System.err.println("X55-DUMP r2 outcome=" + r.outcome() + " code=" + r.errorCode()
+                    + " ex=" + r.transportException());
+            // D60 期本臂期望 BACKEND_FAIL：那时超时由客户端 requestTimeout 兜底、走 catch RuntimeException。
+            // 治理面迁入子进程后，超时在服务端成型并以 isError 载荷回传，桥接按载荷名映射为 TIMEOUT，
+            // 且 transportException 必为 null——「无传输异常却有失败结论」正是治理层生效的正向证据。
+            assertEquals(ToolOutcome.TIMEOUT, r.outcome(), "治理超时应映射为 TIMEOUT: " + r.payloadJson());
+            assertEquals("5002", r.errorCode(), "治理超时码须透传: " + r.errorCode());
+            assertNull(r.transportException(), "治理层超时不是传输故障，异常位必须为空");
+            assertFalse(r.succeeded(), "超时不得判成功（fail-closed）");
         } finally {
             s.client().closeGracefully();
             s.transport().awaitForExit();
         }
     }
 
+    /**
+     * R2-⑦ 新增传输层臂：原「BACKEND_FAIL＋异常类名入位」语义不删除，改由<b>真正可达</b>的
+     * 传输故障触发（会话已关闭后再调用），与治理层超时分家。
+     */
     @Test
-    @DisplayName("x5.6 连续两次超时后会话状态一致（再次超时仍 8s 级快败，无状态腐化）")
+    @DisplayName("x5.7 传输故障（会话已关）→桥接 BACKEND_FAIL＋异常类名入位，与治理超时两位分家")
+    void bridgeTransportFailureIsBackendFail() {
+        McpLocalProperties p = McpClientAssemblyFixture.props(true, true, 8000, 20000, false, true);
+        CopyOnWriteArrayList<String> err = new CopyOnWriteArrayList<>();
+        McpLocalClient.Session s = slowChild(err);
+        s.client().initialize();
+        s.client().closeGracefully();
+        s.transport().awaitForExit();
+
+        McpDialogToolBridge bridge = new McpDialogToolBridge(p, s);
+        var r = bridge.callDeviceStatus(Map.of("deviceSerial", "DEV-A1"));
+        System.err.println("X57-DUMP outcome=" + r.outcome() + " code=" + r.errorCode()
+                + " ex=" + r.transportException());
+        assertEquals(ToolOutcome.BACKEND_FAIL, r.outcome(), "传输故障必须 BACKEND_FAIL");
+        assertNotEquals(ToolOutcome.TIMEOUT, r.outcome(), "传输故障与治理超时不得折叠为同一位");
+        assertTrue(r.transportException() != null && !r.transportException().isBlank(),
+                "传输故障必须留异常类名: " + r.transportException());
+        assertFalse(r.succeeded());
+        bridge.close();
+    }
+
+    @Test
+    @DisplayName("x5.6 连续两次治理超时后形态一致（仍治理窗量级快败，无状态腐化）")
     void repeatedTimeoutsStable() {
         CopyOnWriteArrayList<String> err = new CopyOnWriteArrayList<>();
         McpLocalClient.Session s = slowChild(err);
@@ -195,11 +266,15 @@ class McpClientTimeoutTest {
             s.client().initialize();
             for (int i = 0; i < 2; i++) {
                 long start = System.nanoTime();
-                assertThrows(RuntimeException.class, () -> s.client().callTool(
+                McpSchema.CallToolResult r = s.client().callTool(
                         new McpSchema.CallToolRequest(McpLocalSpec.DIALOG_BRIDGE_TOOL_NAME,
-                                Map.of("deviceSerial", "DEV-A1"))));
+                                Map.of("deviceSerial", "DEV-A1")));
                 long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
-                assertTrue(elapsedMs >= 7500 && elapsedMs < 16000, "第 " + i + " 次 elapsed=" + elapsedMs);
+                System.err.println("X56-DUMP r2 round=" + i + " elapsedMs=" + elapsedMs
+                        + " isError=" + r.isError());
+                assertTrue(Boolean.TRUE.equals(r.isError()), "第 " + i + " 次须以 isError 表达超时");
+                assertTrue(elapsedMs >= 4000 && elapsedMs < 8000,
+                        "第 " + i + " 次 elapsed 应落治理窗，实测: " + elapsedMs);
             }
             // 快面状态实证（run3 修正：先 dump 后断——isError 形态与 x5.4 同判，内容入证据）。
             long start = System.nanoTime();

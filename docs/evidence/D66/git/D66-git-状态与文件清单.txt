@@ -1,0 +1,119 @@
+== D66 git 状态与文件清单（生成 2026-12-19 收工快照，采集命令见每节标注）==
+说明：本件为收工时刻的只读快照；本件自身字节数不在 §6 内登记（避免自指），交付文档件数值以本表为准。
+
+## 1. 分支与提交（git -C E:\AI\project\AI-Learning-one\M6-Java ...）
+branch: master
+commits: 6
+aabbbbe D66 项目基础骨架
+a08df04 D65 项目迭代 R1
+aaf7bd2 D65 项目基础骨架
+c08b240 D64 项目迭代 R1
+1d667db D64 项目基础骨架
+9961b53 M6-Java git init , agent workflow init ;
+HEAD 未提交（本代无 commit／push 授权）
+
+## 2. 工作区状态（git status --porcelain=v1 -uall；/docs/temp_docs/ 与 /logs/* 被 .gitignore 忽略）
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainIntent.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainPorts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainRequest.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainRun.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainStage.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainVerdict.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/DeterministicMainChain.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/RuleIntentClassifier.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ServiceBackedChainPorts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageContract.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageContracts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageOutcome.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageTrace.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/DeterministicMainChainOrderingTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainBoundaryGuardTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainDeterminismTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainFailureSemanticsTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainSourceScan.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainTrustBoundaryTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/RuleIntentClassifierTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/ScriptedChainPorts.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/ServiceBackedChainPortsTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/StageContractTableTest.java
+?? "docs/evidence/D66/D66-\350\277\255\344\273\243\345\217\260\350\264\246.md"
+?? "docs/evidence/D66/contracts/D66-\344\270\273\351\223\276\346\227\266\345\272\217\345\233\276\344\270\216\351\230\266\346\256\265\345\245\221\347\272\246\350\241\250.md"
+?? "docs/evidence/D66/demo/D66-\346\274\224\347\244\272\350\276\223\345\207\272.txt"
+?? "docs/evidence/D66/git/D66-git-\347\212\266\346\200\201\344\270\216\346\226\207\344\273\266\346\270\205\345\215\225.txt"
+?? docs/evidence/D66/logs/d66-d1-demo-stderr.txt
+?? "docs/proj_docs/D66/D66-\347\241\256\345\256\232\346\200\247\344\270\273\346\265\201\347\250\213\344\270\216\350\212\202\347\202\271\346\227\266\345\272\217\350\257\264\346\230\216\345\217\212\346\223\215\344\275\234\346\214\207\345\215\227.md"
+?? "docs/proj_docs/D66/D66-\347\241\256\345\256\232\346\200\247\344\270\273\346\265\201\347\250\213\345\256\236\347\216\260\345\205\250\351\207\217\350\256\260\345\275\225.md"
+
+## 3. 前代承接件零改动核对
+git diff --name-only HEAD 命中: 0 个文件 （前代 main/test/pom/yml 全部零改动，本轮产出全为新增未跟踪件）
+
+## 4. 本轮新增 main 件（src/main/java/com/zl/d66/mainchain）
+ChainIntent.java                    3566 B    78 LF行
+ChainPorts.java                    24364 B   505 LF行
+ChainRequest.java                   4146 B    79 LF行
+ChainRun.java                       8093 B   207 LF行
+ChainStage.java                     4938 B   110 LF行
+ChainVerdict.java                   9131 B   179 LF行
+DeterministicMainChain.java        15764 B   292 LF行
+RuleIntentClassifier.java           8923 B   175 LF行
+ServiceBackedChainPorts.java       17913 B   331 LF行
+StageContract.java                  8086 B   139 LF行
+StageContracts.java                 9272 B   200 LF行
+StageOutcome.java                   2935 B    60 LF行
+StageTrace.java                     4059 B    78 LF行
+
+## 5. 本轮新增 test 件（src/test/java/com/zl/d66/mainchain）
+DeterministicMainChainOrderingTest.java    9355 B   215 LF行
+MainChainBoundaryGuardTest.java          16253 B   312 LF行
+MainChainDeterminismTest.java            12219 B   276 LF行
+MainChainFailureSemanticsTest.java       14175 B   293 LF行
+MainChainSourceScan.java                  7984 B   214 LF行
+MainChainTrustBoundaryTest.java           7849 B   163 LF行
+RuleIntentClassifierTest.java             9910 B   199 LF行
+ScriptedChainPorts.java                   7597 B   210 LF行
+ServiceBackedChainPortsTest.java         27629 B   507 LF行
+StageContractTableTest.java              20699 B   399 LF行
+
+## 6. 交付文档与证据件（含日志；temp_docs/logs 为 git 忽略件，仍登记）
+docs\proj_docs\D66\D66-确定性主流程实现全量记录.md                                                  24148 B
+docs\proj_docs\D66\D66-确定性主流程与节点时序说明及操作指南.md                                            23628 B
+docs\evidence\D66\contracts\D66-主链时序图与阶段契约表.md                                          10819 B
+docs\evidence\D66\D66-迭代台账.md                                                           11932 B
+docs\evidence\D66\demo\D66-演示输出.txt                                                      9519 B
+docs\evidence\D66\logs\d66-d1-demo-stderr.txt                                               0 B
+docs\temp_docs\D66\D66-扫描留痕.md                                                           8182 B
+docs\temp_docs\D66\D66-项目迭代任务书-确定性主流程实现.md                                               8565 B
+docs\temp_docs\D66\d66-demo-stderr.txt                                                      0 B
+docs\temp_docs\D66\d66-dep-classpath.txt                                                27927 B
+docs\temp_docs\D66\D66MainChainDump.java                                                10015 B
+docs\temp_docs\D66\out\D66MainChainDump.class                                           11625 B
+docs\temp_docs\D66\out\D66MainChainDump$DemoPorts.class                                  3230 B
+logs\D66\d66-b0-baseline-test-compile.txt                                                3437 B
+logs\D66\d66-b1-full-module-baseline.txt                                               163803 B
+logs\D66\d66-b10-mainchain-docalign.txt                                                101604 B
+logs\D66\d66-b11-full-module-docalign.txt                                              259811 B
+logs\D66\d66-b2-mainchain-compile.txt                                                    2193 B
+logs\D66\d66-b3-test-compile.txt                                                         5296 B
+logs\D66\d66-b4-test-compile.txt                                                         2522 B
+logs\D66\d66-b5-mainchain-tests.txt                                                    109952 B
+logs\D66\d66-b6-mainchain-tests.txt                                                    100689 B
+logs\D66\d66-b7-full-module-after-mainchain.txt                                        259869 B
+logs\D66\d66-b8-mainchain-tests-final.txt                                              101604 B
+logs\D66\d66-b9-full-module-final.txt                                                  261267 B
+
+## 7. 行端口径（本轮 md/txt 交付件应为 LF 无 BOM）
+D66-确定性主流程实现全量记录.md                                      CRLF=0 LF=290 BOM=False
+D66-确定性主流程与节点时序说明及操作指南.md                                CRLF=0 LF=342 BOM=False
+D66-迭代台账.md                                              CRLF=0 LF=150 BOM=False
+D66-主链时序图与阶段契约表.md                                       CRLF=0 LF=136 BOM=False
+D66-演示输出.txt                                             CRLF=0 LF=118 BOM=False
+D66-扫描留痕.md                                              CRLF=0 LF=118 BOM=False
+D66-项目迭代任务书-确定性主流程实现.md                                  CRLF=0 LF=102 BOM=False
+
+## 8. .gitattributes 现读（git check-attr text eol -- <路径>）
+D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainStage.java: text: set
+D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainStage.java: eol: lf
+D66/D66_AW_IODMP/src/main/resources/application.yml: text: unspecified
+D66/D66_AW_IODMP/src/main/resources/application.yml: eol: unspecified
+点名含 D66 的规则行数: 0
+点名含 D61 的规则行数: 9

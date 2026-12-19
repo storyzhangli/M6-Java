@@ -1,0 +1,74 @@
+D66 R2 收工轮 git 状态与文件清单（2026-12-19）
+
+仓库：E:\AI\project\AI-Learning-one\M6-Java（一律 git -C，不切目录）
+分支=master  HEAD=aabbbbe  本轮无 commit / 无 push（未获授权）
+
+命令：git -C <repo> status --porcelain=v1  → 条目数=6（未跟踪目录按目录折叠）
+ M .gitattributes
+ M D66/D66_AW_IODMP/src/test/java/com/zl/d66/mcp/McpClientTimeoutTest.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/
+?? docs/evidence/D66/
+?? docs/proj_docs/D66/
+
+命令：git -C <repo> -c core.quotepath=false status --porcelain=v1 -uall  → 条目数=40（逐文件展开，中文名不转义）
+ M .gitattributes
+ M D66/D66_AW_IODMP/src/test/java/com/zl/d66/mcp/McpClientTimeoutTest.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainIntent.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainPorts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainRequest.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainRun.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainStage.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ChainVerdict.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/DeterministicMainChain.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/RuleIntentClassifier.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/ServiceBackedChainPorts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageContract.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageContracts.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageOutcome.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/StageTrace.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/config/MainChainConfiguration.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/controller/ChainAskController.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/dto/ChainAskRequest.java
+?? D66/D66_AW_IODMP/src/main/java/com/zl/d66/mainchain/dto/ChainAskResponse.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/ChainAskControllerTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/DeterministicMainChainOrderingTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainAssemblyTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainBoundaryGuardTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainDeterminismTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainFailureSemanticsTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainSourceScan.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainTrustBoundaryTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/RuleIntentClassifierTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/ScriptedChainPorts.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/ServiceBackedChainPortsTest.java
+?? D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/StageContractTableTest.java
+?? docs/evidence/D66/D66-迭代台账.md
+?? docs/evidence/D66/contracts/D66-主链时序图与阶段契约表-R2.md
+?? docs/evidence/D66/contracts/D66-主链时序图与阶段契约表.md
+?? docs/evidence/D66/demo/D66-演示输出-R2.txt
+?? docs/evidence/D66/demo/D66-演示输出.txt
+?? docs/evidence/D66/git/D66-git-状态与文件清单.txt
+?? docs/evidence/D66/logs/d66-d1-demo-stderr.txt
+?? docs/proj_docs/D66/D66-确定性主流程与节点时序说明及操作指南.md
+?? docs/proj_docs/D66/D66-确定性主流程实现全量记录.md
+
+命令：git -C <repo> -c core.quotepath=false diff --name-only HEAD  → 条目数=2
+.gitattributes
+D66/D66_AW_IODMP/src/test/java/com/zl/d66/mcp/McpClientTimeoutTest.java
+
+### 计数口径
+- porcelain=v1 折叠口径 = 6 条目：2 个已跟踪文件被改（M）+ 4 个未跟踪目录路径。
+- porcelain=-uall 展开口径 = 40 条目 = 2 个 M + 38 个未跟踪文件。
+- 其中 mainchain 主源码 = 17 件（内核 13 + config 1 + dto 2 + controller 1）；mainchain 测试 = 12 件。
+- docs 面未跟踪 = 9 件（proj_docs 2 + evidence 7，另 docs/evidence/D66/logs/d66-d1-demo-stderr.txt 计入 evidence）。
+- logs\D66 与 docs\temp_docs\D66 被 .gitignore 忽略，故不出现在 status 中（文件确在盘上，见台账日志索引）。
+
+### 未授权变更自查
+- 除 .gitattributes（裁决⑩ 授权追加 6 条 -text）与 McpClientTimeoutTest（裁决⑦ 授权重定标，仅本测试件）之外，
+  其余改动全部落在 D66/mainchain 与 D66/docs 之内；非 D66 路径的已跟踪改动条目 = 1（即 .gitattributes 一条，属本轮授权面）。
+
+### 自指说明（登记而不追平）
+
+- 本清单的条目数（折叠 6 / 展开 40 / diff 2）系本件写入**之前**的实测快照；本件落盘后，未跟踪展开条目增至 41、docs 面增至 10 件。
+- 清单类证据件无法记录自身存在，故按线规 §5.1 不做回填追平，只在此登记口径边界。

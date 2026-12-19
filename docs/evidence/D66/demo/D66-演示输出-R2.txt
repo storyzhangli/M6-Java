@@ -1,0 +1,286 @@
+D66 主链同源导出 · R2 重生成（2026-12-19）
+生成方式：javac/java 直跑 docs\temp_docs\D66\D66MainChainDump.java（classpath = target\classes + temp_docs\D66\d66-dep-classpath.txt）
+禁手工誊写；本件为该次运行的实际 stdout（含主链 INFO 日志行，未过滤，原样存证；stderr=0 字节）。
+与 R1 版差异：§4 改为逐行取 StageContracts.graphDiagram()（②）；新增 §4b sequenceDiagram（②）；
+§5 结论表 16 行增至 19 行（⑥）；§6 演示运行由 R1～R5 增至 R1～R8（⑥⑧）；新增 §8 HTTP 出参 Jackson 实测序列化（⑤）。
+--------------------------------------------------------------------------------
+== D66 主链同源导出 ==
+生成时刻口径：本件由 mvn 编译产物直接执行，禁手工誊写以下四组表。
+
+## 1. 阶段枚举（值序即执行序）
+1	INPUT_VALIDATE	输入校验	判定禁模型=true	可提案=false
+2	INTENT_CLASSIFY	意图分类	判定禁模型=false	可提案=true
+3	RAG_RETRIEVE	RAG 检索	判定禁模型=false	可提案=true
+4	ANSWER_GENERATE	答案生成	判定禁模型=false	可提案=true
+阶段数=4；末阶段后继=null
+
+## 2. 阶段契约表（输入／输出／成功态／非成功态／可重复条件／判定权／上限／键来源／候选位／模型）
+- INPUT_VALIDATE
+  输入位: chainId, sessionId, question, requestedTopK, serverCredential, requiredConfig
+  输出位: normalizedQuestion, faultCodeNorm, effectiveTopK, authContext
+  成功态: [PASSED]
+  非成功态: [REJECTED, BACKEND_UNAVAILABLE]
+  可重复条件: IDEMPOTENT_READ（写副作用=false）
+  判定权: WORKFLOW_ONLY；maxAttempts=1；keySource=null；候选位=null；模型调用=false
+- INTENT_CLASSIFY
+  输入位: normalizedQuestion, deviceModel, faultCodeNorm
+  输出位: intent, queryText, reasonCode
+  成功态: [PASSED, DEGRADED]
+  非成功态: [REJECTED]
+  可重复条件: IDEMPOTENT_READ（写副作用=false）
+  判定权: WORKFLOW_VALIDATED_AGENT；maxAttempts=1；keySource=null；候选位=suggestedIntent；模型调用=false
+- RAG_RETRIEVE
+  输入位: authContext, queryText, effectiveTopK
+  输出位: hitCount, evidenceRefs, evidenceCount
+  成功态: [PASSED, EMPTY]
+  非成功态: [REJECTED, UNVERIFIED, BACKEND_UNAVAILABLE]
+  可重复条件: REPEATABLE_NON_ANCHORING（写副作用=false）
+  判定权: WORKFLOW_VALIDATED_AGENT；maxAttempts=1；keySource=null；候选位=suggestedQuery；模型调用=false
+- ANSWER_GENERATE
+  输入位: authContext, normalizedQuestion, evidenceCount
+  输出位: answerText, elapsedMillis, unknownCitationUsed
+  成功态: [PASSED]
+  非成功态: [TIMED_OUT, UNVERIFIED, BACKEND_UNAVAILABLE]
+  可重复条件: REPEATABLE_NON_ANCHORING（写副作用=false）
+  判定权: WORKFLOW_VALIDATED_AGENT；maxAttempts=1；keySource=null；候选位=answerDraft；模型调用=true
+表自检: PASS（StageContracts.selfCheck() 实际执行）
+
+## 3. 时序边与边条件
+INPUT_VALIDATE -> INTENT_CLASSIFY ；条件: 三重前提成立（入参形状、可信身份、必要配置）
+INTENT_CLASSIFY -> RAG_RETRIEVE ；条件: 意图收敛为 KNOWLEDGE_QA（分流与澄清不走本边）
+RAG_RETRIEVE -> ANSWER_GENERATE ；条件: 证据命中（合法空集即跳过生成，不走本边）
+
+## 4. Mermaid 主图（graph TD 形态，逐行取 StageContracts.graphDiagram()）
+```mermaid
+graph TD
+  INPUT_VALIDATE["阶段1 输入校验 INPUT_VALIDATE"]
+  INTENT_CLASSIFY["阶段2 意图分类 INTENT_CLASSIFY"]
+  RAG_RETRIEVE["阶段3 RAG 检索 RAG_RETRIEVE"]
+  ANSWER_GENERATE["阶段4 答案生成 ANSWER_GENERATE"]
+  INPUT_VALIDATE -->|"三重前提成立（入参形状、可信身份、必要配置）"| INTENT_CLASSIFY
+  INTENT_CLASSIFY -->|"意图收敛为 KNOWLEDGE_QA（分流与澄清不走本边）"| RAG_RETRIEVE
+  RAG_RETRIEVE -->|"证据命中（合法空集即跳过生成，不走本边）"| ANSWER_GENERATE
+  NOTE["任一阶段非可推进态即短路：后续阶段记 NOT_REACHED，且端口零调用"]
+  INPUT_VALIDATE -.-> NOTE
+```
+
+## 4b. Mermaid 时序图（sequenceDiagram 形态，R2-② 新增，逐行取 StageContracts.sequenceDiagram()）
+形态说明：本形态属线规 §6.11（Mermaid 仅用 graph TD）的当次授权破例，破例范围只限本节这一段图；理由与逐行取值源见 StageContracts#sequenceDiagram 的 javadoc。
+```mermaid
+sequenceDiagram
+    autonumber
+    participant CALLER as "调用方"
+    participant INPUT_VALIDATE as "1. 输入校验"
+    participant INTENT_CLASSIFY as "2. 意图分类"
+    participant RAG_RETRIEVE as "3. RAG 检索"
+    participant ANSWER_GENERATE as "4. 答案生成"
+    CALLER->>+INPUT_VALIDATE: "入参 chainId, sessionId, question, requestedTopK, serverCredential, requiredConfig"
+    INPUT_VALIDATE-->>-CALLER: "出参 normalizedQuestion, faultCodeNorm, effectiveTopK, authContext｜可接受态 PASSED"
+    INPUT_VALIDATE->>+INTENT_CLASSIFY: "入参 normalizedQuestion, deviceModel, faultCodeNorm"
+    INTENT_CLASSIFY-->>-INPUT_VALIDATE: "出参 intent, queryText, reasonCode｜可接受态 PASSED/DEGRADED"
+    INTENT_CLASSIFY->>+RAG_RETRIEVE: "入参 authContext, queryText, effectiveTopK"
+    RAG_RETRIEVE-->>-INTENT_CLASSIFY: "出参 hitCount, evidenceRefs, evidenceCount｜可接受态 PASSED/EMPTY"
+    RAG_RETRIEVE->>+ANSWER_GENERATE: "入参 authContext, normalizedQuestion, evidenceCount"
+    ANSWER_GENERATE-->>-RAG_RETRIEVE: "出参 answerText, elapsedMillis, unknownCitationUsed｜可接受态 PASSED"
+    Note over INPUT_VALIDATE,ANSWER_GENERATE: "短路规则：任一阶段落入非可推进态，后续阶段记 NOT_REACHED 且端口零调用"
+    Note over INPUT_VALIDATE,ANSWER_GENERATE: "推进边 3 条：INPUT_VALIDATE>INTENT_CLASSIFY, INTENT_CLASSIFY>RAG_RETRIEVE, RAG_RETRIEVE>ANSWER_GENERATE"
+```
+
+## 5. 结论对照表（结论／中文／终止阶段／回读 RagErrorCode／回读 ResultCode／是否调模型／归类）
+ANSWERED | 已回答 | ANSWER_GENERATE | - | SUCCESS | 是 | 成功产出
+NO_EVIDENCE | 无可用证据 | RAG_RETRIEVE | NO_EVIDENCE | SUCCESS | 否 | 正常分流
+NEEDS_CLARIFICATION | 需澄清 | INTENT_CLASSIFY | MISSING_REQUIRED_CONTEXT | SUCCESS | 否 | 正常分流
+OUT_OF_SCOPE | 越界拒答 | INTENT_CLASSIFY | UNSUPPORTED_CLAIM | SUCCESS | 否 | 正常分流
+HANDOFF_WORKFLOW | 移交工作流 | INTENT_CLASSIFY | - | SUCCESS | 否 | 正常分流
+HANDOFF_TOOL | 移交工具面 | INTENT_CLASSIFY | - | SUCCESS | 否 | 正常分流
+INPUT_REJECTED | 入参违规 | INPUT_VALIDATE | INVALID_QUESTION | PARAM_INVALID | 否 | 预期拒绝
+PRINCIPAL_UNTRUSTED | 身份不可信 | INPUT_VALIDATE | - | APPROVAL_UNAUTHORIZED | 否 | 预期拒绝
+CONFIG_MISSING | 必要配置缺失 | INPUT_VALIDATE | - | AI_CONFIG_ERROR | 否 | 预期拒绝
+SCOPE_DENIED | 可见域拒绝 | RAG_RETRIEVE | - | APPROVAL_UNAUTHORIZED | 否 | 预期拒绝
+PORT_FAILURE | 端口异常 | 阶段无关 | - | SYSTEM_ERROR | 否 | 运维故障
+MODEL_UNCONFIGURED | 模型未配置 | ANSWER_GENERATE | MODEL_NOT_CONFIGURED | AI_CONFIG_ERROR | 是 | 运维故障
+RETRIEVAL_UNAVAILABLE | 检索不可用 | RAG_RETRIEVE | RETRIEVAL_FAILED | DATA_SOURCE_UNAVAILABLE | 否 | 运维故障
+ANSWER_TIMEOUT | 模型超时 | ANSWER_GENERATE | GENERATION_TIMEOUT | AI_UNAVAILABLE | 是 | 运维故障
+ANSWER_UNAVAILABLE | 生成失败 | ANSWER_GENERATE | GENERATION_FAILED | AI_UNAVAILABLE | 是 | 运维故障
+ANSWER_EMPTY | 空响应 | ANSWER_GENERATE | EMPTY_RESPONSE | AI_UNAVAILABLE | 是 | 运维故障
+EVIDENCE_REVOKED | 来源全部失效 | RAG_RETRIEVE | - | SUCCESS | 否 | 产出未采信
+ANSWER_FABRICATED_URL | 伪造引用 | ANSWER_GENERATE | FABRICATED_URL | SUCCESS | 是 | 产出未采信
+ANSWER_UNVERIFIED | 核验未通过 | ANSWER_GENERATE | GENERATION_VALIDATION_FAILED | SUCCESS | 是 | 产出未采信
+结论数=19；阶段结果数=8；意图数=5
+
+## 6. 演示运行（同一固定输入，四种端口产出）
+18:17:17.478 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-1 verdict=ANSWERED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=PASSED(210ms)
+[R1 全通过]
+  chain=demo-1 verdict=ANSWERED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=PASSED(210ms)
+  结论=ANSWERED/已回答 意图=KNOWLEDGE_QA 端口调用数=4 检索命中=3 生成耗时=210ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE, ANSWER_GENERATE]
+  端口序列=validate,classify,retrieve,generate
+18:17:17.491 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-2 verdict=NO_EVIDENCE | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=EMPTY/NO_EVIDENCE(0ms,hit=0) | 4:ANSWER_GENERATE=NOT_REACHED/RETRIEVE_EMPTY
+[R2 合法空检索（空不等于失败，且不调模型）]
+  chain=demo-2 verdict=NO_EVIDENCE | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=EMPTY/NO_EVIDENCE(0ms,hit=0) | 4:ANSWER_GENERATE=NOT_REACHED/RETRIEVE_EMPTY
+  结论=NO_EVIDENCE/无可用证据 意图=KNOWLEDGE_QA 端口调用数=3 检索命中=0 生成耗时=0ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE]
+  端口序列=validate,classify,retrieve
+18:17:17.491 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-3 verdict=ANSWER_TIMEOUT | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=TIMED_OUT/GENERATION_TIMEOUT(30000ms)
+[R3 模型超时（独立结论，链上不重试）]
+  chain=demo-3 verdict=ANSWER_TIMEOUT | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=TIMED_OUT/GENERATION_TIMEOUT(30000ms)
+  结论=ANSWER_TIMEOUT/模型超时 意图=KNOWLEDGE_QA 端口调用数=4 检索命中=3 生成耗时=30000ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE, ANSWER_GENERATE]
+  端口序列=validate,classify,retrieve,generate
+18:17:17.492 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-4 verdict=PRINCIPAL_UNTRUSTED | 1:INPUT_VALIDATE=REJECTED/NO_CREDENTIAL(0ms) | 2:INTENT_CLASSIFY=NOT_REACHED/STAGE1_STOP | 3:RAG_RETRIEVE=NOT_REACHED/STAGE1_STOP | 4:ANSWER_GENERATE=NOT_REACHED/STAGE1_STOP
+[R4 缺可信身份（fail-closed，下游端口零调用）]
+  chain=demo-4 verdict=PRINCIPAL_UNTRUSTED | 1:INPUT_VALIDATE=REJECTED/NO_CREDENTIAL(0ms) | 2:INTENT_CLASSIFY=NOT_REACHED/STAGE1_STOP | 3:RAG_RETRIEVE=NOT_REACHED/STAGE1_STOP | 4:ANSWER_GENERATE=NOT_REACHED/STAGE1_STOP
+  结论=PRINCIPAL_UNTRUSTED/身份不可信 意图=null 端口调用数=1 检索命中=0 生成耗时=0ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE]
+  端口序列=validate
+18:17:17.493 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-5 verdict=NEEDS_CLARIFICATION | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=DEGRADED/NO_INTENT_EVIDENCE(0ms) | 3:RAG_RETRIEVE=NOT_REACHED/INTENT_UNKNOWN | 4:ANSWER_GENERATE=NOT_REACHED/INTENT_UNKNOWN
+[R5 分类不可判定（需澄清，检索与生成零调用）]
+  chain=demo-5 verdict=NEEDS_CLARIFICATION | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=DEGRADED/NO_INTENT_EVIDENCE(0ms) | 3:RAG_RETRIEVE=NOT_REACHED/INTENT_UNKNOWN | 4:ANSWER_GENERATE=NOT_REACHED/INTENT_UNKNOWN
+  结论=NEEDS_CLARIFICATION/需澄清 意图=UNKNOWN 端口调用数=2 检索命中=0 生成耗时=0ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY]
+  端口序列=validate,classify
+18:17:17.494 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-6 verdict=EVIDENCE_REVOKED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=UNVERIFIED/CITATION_TARGET_DELETED(0ms,hit=0) | 4:ANSWER_GENERATE=NOT_REACHED/RETRIEVE_ALL_REVOKED
+[R6 来源全部失效（曾有证据但均不可引用，生成零调用）]
+  chain=demo-6 verdict=EVIDENCE_REVOKED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=UNVERIFIED/CITATION_TARGET_DELETED(0ms,hit=0) | 4:ANSWER_GENERATE=NOT_REACHED/RETRIEVE_ALL_REVOKED
+  结论=EVIDENCE_REVOKED/来源全部失效 意图=KNOWLEDGE_QA 端口调用数=3 检索命中=0 生成耗时=0ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE]
+  端口序列=validate,classify,retrieve
+18:17:17.494 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-7 verdict=ANSWER_FABRICATED_URL | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=UNVERIFIED/FABRICATED_URL(40ms)
+[R7 模型产出含伪造 URL（被响应核验拦下，答案不外泄）]
+  chain=demo-7 verdict=ANSWER_FABRICATED_URL | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=UNVERIFIED/FABRICATED_URL(40ms)
+  结论=ANSWER_FABRICATED_URL/伪造引用 意图=KNOWLEDGE_QA 端口调用数=4 检索命中=3 生成耗时=40ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE, ANSWER_GENERATE]
+  端口序列=validate,classify,retrieve,generate
+18:17:17.494 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=demo-8 verdict=ANSWER_UNVERIFIED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=UNVERIFIED/GENERATION_VALIDATION_FAILED(40ms)
+[R8 产出未通过权威核验（未采信，不计运维故障也不计拒绝）]
+  chain=demo-8 verdict=ANSWER_UNVERIFIED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=UNVERIFIED/GENERATION_VALIDATION_FAILED(40ms)
+  结论=ANSWER_UNVERIFIED/核验未通过 意图=KNOWLEDGE_QA 端口调用数=4 检索命中=3 生成耗时=40ms 总耗时=0ms
+  已执行阶段=[INPUT_VALIDATE, INTENT_CLASSIFY, RAG_RETRIEVE, ANSWER_GENERATE]
+  端口序列=validate,classify,retrieve,generate
+
+## 7. 端口调用账口径说明
+每行「端口序列」为该次运行端口方法的实际调用序，「端口调用数」取 StageTrace.portInvoked 位；
+两者交叉核对，使「拒绝时检索与模型均未执行」不是靠结论文本而是靠调用账成立。
+R2 停在三阶段（generate 未调用）；R3 走完四阶段但生成结论为超时且 generate 恰调用一次（链上不重试）；
+R4 仅 validate 一次；R5 停在两阶段。
+R2-⑥ 新增三位：R6 停在阶段 3（阶段 4 NOT_REACHED，模型零调用）；
+R7／R8 走完四阶段——模型确被调用一次，是**产出之后**被核验面拦下，
+故 R7／R8 的「端口调用数=4」与 R4 的「=1」都属正确形态，不得混为一谈。
+
+## 8. HTTP 出参序列化（ChainAskResponse.of(ChainRun) → Jackson，实测字节）
+说明：以下两段是把 §6 的两次演示运行经 `ChainAskResponse.of(run)` 投影后，
+由 jackson-databind 实际序列化的结果（`Result` 外层由全局封装承担，此处只导出 data 位）。
+### 8.1 正常产出（ANSWERED）
+18:17:17.495 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=chain-d1 verdict=ANSWERED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=PASSED(210ms)
+{
+  "chainId" : "chain-d1",
+  "sessionId" : "sess-1",
+  "verdict" : "ANSWERED",
+  "verdictLabel" : "已回答",
+  "verdictCategory" : "成功产出",
+  "resultCode" : "SUCCESS",
+  "ragErrorCode" : null,
+  "intent" : "KNOWLEDGE_QA",
+  "intentLabel" : "知识问答",
+  "answer" : "按手册 3.2 检查冷却回路[S1]。",
+  "totalMillis" : 0,
+  "generationMillis" : 210,
+  "hitCount" : 3,
+  "portCallCount" : 4,
+  "stageSequence" : [ "INPUT_VALIDATE", "INTENT_CLASSIFY", "RAG_RETRIEVE", "ANSWER_GENERATE" ],
+  "executedStages" : [ "INPUT_VALIDATE", "INTENT_CLASSIFY", "RAG_RETRIEVE", "ANSWER_GENERATE" ],
+  "stages" : [ {
+    "sequence" : 1,
+    "stage" : "INPUT_VALIDATE",
+    "stageLabel" : "输入校验",
+    "outcome" : "PASSED",
+    "reasonCode" : null,
+    "hitCount" : 0,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 2,
+    "stage" : "INTENT_CLASSIFY",
+    "stageLabel" : "意图分类",
+    "outcome" : "PASSED",
+    "reasonCode" : "RULE_HIT",
+    "hitCount" : 0,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 3,
+    "stage" : "RAG_RETRIEVE",
+    "stageLabel" : "RAG 检索",
+    "outcome" : "PASSED",
+    "reasonCode" : null,
+    "hitCount" : 3,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 4,
+    "stage" : "ANSWER_GENERATE",
+    "stageLabel" : "答案生成",
+    "outcome" : "PASSED",
+    "reasonCode" : null,
+    "hitCount" : 19,
+    "latencyMillis" : 210,
+    "portInvoked" : true
+  } ]
+}
+### 8.2 核验未通过（ANSWER_UNVERIFIED，answer 位必为 null）
+18:17:17.736 [main] INFO com.zl.d66.mainchain.DeterministicMainChain -- 主链运行结束: chain=chain-d8 verdict=ANSWER_UNVERIFIED | 1:INPUT_VALIDATE=PASSED(0ms) | 2:INTENT_CLASSIFY=PASSED/RULE_HIT(0ms) | 3:RAG_RETRIEVE=PASSED(0ms,hit=3) | 4:ANSWER_GENERATE=UNVERIFIED/GENERATION_VALIDATION_FAILED(40ms)
+{
+  "chainId" : "chain-d8",
+  "sessionId" : "sess-1",
+  "verdict" : "ANSWER_UNVERIFIED",
+  "verdictLabel" : "核验未通过",
+  "verdictCategory" : "产出未采信",
+  "resultCode" : "SUCCESS",
+  "ragErrorCode" : "GENERATION_VALIDATION_FAILED",
+  "intent" : "KNOWLEDGE_QA",
+  "intentLabel" : "知识问答",
+  "answer" : null,
+  "totalMillis" : 0,
+  "generationMillis" : 40,
+  "hitCount" : 3,
+  "portCallCount" : 4,
+  "stageSequence" : [ "INPUT_VALIDATE", "INTENT_CLASSIFY", "RAG_RETRIEVE", "ANSWER_GENERATE" ],
+  "executedStages" : [ "INPUT_VALIDATE", "INTENT_CLASSIFY", "RAG_RETRIEVE", "ANSWER_GENERATE" ],
+  "stages" : [ {
+    "sequence" : 1,
+    "stage" : "INPUT_VALIDATE",
+    "stageLabel" : "输入校验",
+    "outcome" : "PASSED",
+    "reasonCode" : null,
+    "hitCount" : 0,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 2,
+    "stage" : "INTENT_CLASSIFY",
+    "stageLabel" : "意图分类",
+    "outcome" : "PASSED",
+    "reasonCode" : "RULE_HIT",
+    "hitCount" : 0,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 3,
+    "stage" : "RAG_RETRIEVE",
+    "stageLabel" : "RAG 检索",
+    "outcome" : "PASSED",
+    "reasonCode" : null,
+    "hitCount" : 3,
+    "latencyMillis" : 0,
+    "portInvoked" : true
+  }, {
+    "sequence" : 4,
+    "stage" : "ANSWER_GENERATE",
+    "stageLabel" : "答案生成",
+    "outcome" : "UNVERIFIED",
+    "reasonCode" : "GENERATION_VALIDATION_FAILED",
+    "hitCount" : 0,
+    "latencyMillis" : 40,
+    "portInvoked" : true
+  } ]
+}

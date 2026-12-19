@@ -155,3 +155,25 @@ D61/D61_MCP_FATT/src/main/resources/logback-spring.xml -text
 D61/D61_MCP_FATT/src/main/resources/logback-mcp-stdio.xml -text
 D61/D61_MCP_FATT/src/main/resources/tools/** -text
 D61/D61_MCP_FATT/src/test/resources/d61-table-fixtures/** -text
+
+# ── 本代追加（D66 R2-⑩，用户裁决「备选＝落码」2026-12-19）：D66 点名 -text ──
+# 现测口径（非沿用）：追加前 D66 的 pom×2／application.yml／logback-spring.xml／
+#   logback-mcp-stdio.xml／d66-table-fixtures 经 `git check-attr text eol` 实测全部
+#   text: unspecified、eol: unspecified，且工作区实测 CR=0（application.yml 32,220B、
+#   根 pom 10,187B、子 pom 10,789B、logback-spring.xml 2,190B、logback-mcp-stdio.xml 1,367B）；
+#   本仓 core.autocrlf=true → fresh checkout 的 smudge 会把这些件改写为 CRLF。
+# 为何本代必须补：McpV5FreezeGuardTest#f9 与 McpClientDisabledIdentityTest 直接读
+#   application.yml 正文取键位；交付文档与台账以精确字节/LF 行数入册；d66-table-fixtures
+#   含 7 个 pdf 二进制（同 D59/D60/D61 的夹具目录），一旦按文本处理即损坏表格解析尺。
+# 采 -text 而非 text eol=lf：理由同上文末尾段 —— 归一会改写既有字节，违「证据只追加」；
+#   本代点名件实测均纯 LF，-text 后工作区字节 = 库内字节，fresh checkout 不自毁。
+# 刻意不含的两类（避免无依据扩面）：
+#   ① *.java —— 已由上文 `*.java text eol=lf` 覆盖（实测 D66 java 得 text: set / eol: lf）；
+#   ② D66 tools/** —— 该目录实测只有 6 个 *.schema.json（1,020~1,403B、CR=0），
+#      已被上文首条 `*.schema.json -text` 覆盖，重复点名无新增保护。
+D66/pom.xml -text
+D66/D66_AW_IODMP/pom.xml -text
+D66/D66_AW_IODMP/src/main/resources/application.yml -text
+D66/D66_AW_IODMP/src/main/resources/logback-spring.xml -text
+D66/D66_AW_IODMP/src/main/resources/logback-mcp-stdio.xml -text
+D66/D66_AW_IODMP/src/test/resources/d66-table-fixtures/** -text
