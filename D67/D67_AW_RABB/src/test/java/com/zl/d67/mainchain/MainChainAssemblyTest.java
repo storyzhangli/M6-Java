@@ -250,12 +250,21 @@ class MainChainAssemblyTest {
 
         assertEquals(first.verdict(), second.verdict());
         assertEquals(first.answer(), second.answer());
-        assertEquals(first.trace(), second.trace(), "逐阶段轨迹应同源（除耗时与序号位）");
+        // D67 基线修复：原断言把「除耗时」写在了提示语里却做了全串相等比较，实测为时序竞态
+        // （D67 b0 日志：第二次运行 3:RAG_RETRIEVE=1ms vs 第一次 0ms → 该用例失败）。
+        // 本用例的判定对象是「两次运行互不污染」，故只剥离耗时位后比对，结构与结论位仍全串相等。
+        assertEquals(stripElapsed(first.trace()), stripElapsed(second.trace()),
+                "逐阶段轨迹应同源（结论、原因码、命中数、阶段序一致，仅耗时位允许不同）");
+        assertTrue(first.totalMillis() >= 0 && second.totalMillis() >= 0, "耗时位必须非负");
         assertEquals(2L, chain.answeredCount(), "运行计数随实例累加，禁被请求重置");
     }
 
     // ───────────────────────────── 桩与工具 ─────────────────────────────
 
+    /** 耗时位归一：把 {@code (12ms} 之类替换为 {@code (0ms}，供「除耗时」型相等断言使用。 */
+    private static String stripElapsed(String trace) {
+        return trace.replaceAll("\\(\\d+ms", "(0ms");
+    }
     private static ChainRequest request() {
         return new ChainRequest("chain-a", "session-a", "主轴温度报警怎么处理", "VM-850", "e-12", 5);
     }

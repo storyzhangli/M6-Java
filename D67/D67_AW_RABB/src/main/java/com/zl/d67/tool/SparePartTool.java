@@ -118,6 +118,17 @@ public class SparePartTool {
     }
 
     /**
+     * 开关只读位（三态探测/测试用；true/false 语义=执行体启用与否，与装配面存在性正交）。
+     *
+     * <p>D67 裁决 W-6 补入，与 {@link MaintenanceTicketTool#isToolEnabled()} 同型：路由层的
+     * 执行面支持位此前只能对 T3 如实回读，T4 无公开读点，等于逼调用方去猜禁用态。
+     * 本方法<b>只读不改</b>语义，禁用判定仍在 {@link #search} 的开关位，不新增分支。</p>
+     */
+    public boolean isToolEnabled() {
+        return toolEnabled;
+    }
+
+    /**
      * 业务执行入口（ToolRegistry 装配面与 ToolExecutionService 边界层委托同一方法，C12）。
      */
     public SearchOutcome search(SparePartArgs args, ToolContext toolContext) {

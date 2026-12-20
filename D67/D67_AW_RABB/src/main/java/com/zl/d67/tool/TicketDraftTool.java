@@ -82,6 +82,18 @@ public class TicketDraftTool {
         this.toolEnabled = toolEnabled;
     }
 
+    /**
+     * 开关只读位（三态探测/测试用；true/false 语义=执行体启用与否，与装配面存在性正交）。
+     *
+     * <p>D67 裁决 W-6 补入，与 {@link MaintenanceTicketTool#isToolEnabled()} 同型。写面尤其需要
+     * 一个公开读点：路由层的 {@code supports()} 若猜错禁用态，会把「未接线」写成放行，
+     * 而 {@link #create} 内部又会 fail-closed 返禁用串，两处语义就对不上了。
+     * 只读不改语义，禁用判定仍在 {@link #create} 的开关位。</p>
+     */
+    public boolean isToolEnabled() {
+        return toolEnabled;
+    }
+
     /** 业务执行入口（装配面与 {@code ToolExecutionService} 委托同一方法，C12 双入口等价）。 */
     public DraftOutcome create(TicketDraftArgs args, ToolContext toolContext) {
         Map<String, Object> ctx = toolContext == null ? Map.of() : toolContext.getContext();

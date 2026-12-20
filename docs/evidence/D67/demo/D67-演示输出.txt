@@ -1,0 +1,211 @@
+D67 路由与业务分支 · 演示输出
+生成方式：docs/temp_docs/D67/D67RouteDump.java 裸 java 探针（cp = target/classes + target/test-classes + 257 依赖）
+取值来源：RouteTable / BranchLexicon / BranchRouter / BranchIntentSamples 的导出方法，与单测同源，无人工誊写
+
+══════════════════════════════════════════════════════════════════════════════════
+一、判定序（内核写死的 6 步，逐条与 routeDiagram 边一一对应）
+══════════════════════════════════════════════════════════════════════════════════
+1 主链前置：ChainRun 落在拒绝/故障类结论 → BLOCKED_CHAIN_PRECONDITION
+2 越界：细轴主判为 OUT_OF_SCOPE_REJECT → DENIED_OUT_OF_SCOPE
+3 授权：BranchAuthorizer 不通过 → DENIED_UNAUTHORIZED
+4 接线：执行面不支持该分支 → BLOCKED_UNBOUND
+5 把握与入参：低于门槛、冲突、缺关键事实或写面非 HIGH → CLARIFY_REQUIRED
+6 放行：以上全过 → DISPATCHED（且只派发一次）
+
+══════════════════════════════════════════════════════════════════════════════════
+二、路由表（当日交付物之一，8 行在册分支）
+══════════════════════════════════════════════════════════════════════════════════
+| 分支 | 中文 | 执行面 | 在册工具 | 授权要求 | 最低把握 | 写面 | 交接说明 | 拒绝/澄清口径 |
+|---|---|---|---|---|---|---|---|---|
+| `KNOWLEDGE_QA` | 知识问答 | `MAIN_CHAIN_RAG` | — | 需身份与权限域同源 | MEDIUM | 否 | 进主链阶段 3/4（检索＋生成） | 把握不足时转澄清，禁无证据生成 |
+| `DEVICE_STATUS` | 设备状态 | `NATIVE_TOOL` | `get_device_status` | 需设备在可见域 | MEDIUM | 否 | 调 T1 get_device_status（受控 ToolContext 七键） | 缺设备号转澄清；不在可见域直接拒 |
+| `TICKET_QUERY` | 工单查询 | `NATIVE_TOOL` | `query_maintenance_ticket` | 需设备在可见域 | MEDIUM | 否 | 调 T3 query_maintenance_ticket（禁用位如实回断） | 设备号与工单号至少一个 |
+| `SPARE_MANUAL` | 备件手册摘录 | `NATIVE_TOOL` | `query_spare_part` | 需身份与权限域同源 | MEDIUM | 否 | 调 T4 query_spare_part（手册摘录文本） | 出参禁含库存/价格语义（C-6） |
+| `SPARE_STOCK` | 备件库存 | `NATIVE_TOOL` | `query_spare_stock` | 需身份与权限域同源 | MEDIUM | 否 | 调 T5 query_spare_stock（库存事实源） | 与 T4 双轨不可互替（H13） |
+| `TICKET_DRAFT` | 工单草稿 | `WORKFLOW` | `create_ticket_draft` | 需同源身份与人工裁决路径 | HIGH | 是 | 移交 D64 工作流落 PENDING_APPROVAL 草稿 | 路由层不落笔；把握不足或入参缺失一律澄清 |
+| `CLARIFY` | 澄清追问 | `CLARIFICATION` | — | 无（不触达数据面） | LOW | 否 | 只走澄清面，产一条最高价值追问 | 无数据触达，故无授权门槛 |
+| `OUT_OF_SCOPE_REJECT` | 越界拒答 | `NONE` | — | 无（不触达数据面） | LOW | 否 | 无执行面（NONE） | 命中即拒，不再索取补充信息 |
+
+══════════════════════════════════════════════════════════════════════════════════
+三、词表目录（细轴命中优先级从高到低）
+══════════════════════════════════════════════════════════════════════════════════
+| 优先级 | 分支 | 词面数 | 词表（越界位取 D66，不复制） |
+|---|---|---|---|
+| 1 | `OUT_OF_SCOPE_REJECT` | 10 | 天气、股价、彩票、新闻联播、写诗、做饭、旅游攻略、翻译、色情、赌博 |
+| 2 | `TICKET_DRAFT` | 12 | 报修、建单、创建工单、提工单、开工单、申请维修、登记故障、生成工单、工单申请、维修申请、create ticket、raise ticket |
+| 3 | `DEVICE_STATUS` | 12 | 设备状态、运行状态、当前状态、实时状态、现在什么状态、状态如何、在不在线、是否在运行、还在跑吗、读数、device status、current state |
+| 4 | `TICKET_QUERY` | 11 | 工单进度、工单状态、工单号、查工单、查询工单、维修进度、处理进度、工单到哪、有没有工单、ticket status、ticket progress |
+| 5 | `SPARE_STOCK` | 11 | 库存、还有多少、有没有货、到货、采购、库存量、余量、多少钱、价格、stock、price |
+| 6 | `SPARE_MANUAL` | 11 | 备件清单、需要什么备件、换什么件、备件型号、备件对照、备件手册、易损件、更换流程、耗材、spare part、part list |
+| 7 | `KNOWLEDGE_QA` | 24 | 故障、报警、错误码、故障码、怎么处理、如何解决、怎么修、排查、原因、方法、步骤、手册、说明书、保养、点检、复位、校准、阈值、含义、是什么、为什么、参数设置、troubleshoot、manual |
+| 8 | `CLARIFY` | 0 | （无词表，兜底分支） |
+
+══════════════════════════════════════════════════════════════════════════════════
+四、路由图（Mermaid graph TD，仅判定流，无 HTML）
+══════════════════════════════════════════════════════════════════════════════════
+graph TD
+  ROUTER{"路由判定序 6 步 ROUTER"}
+  BLOCKED["主链前置未过 BLOCKED_CHAIN_PRECONDITION"]
+  DENIED["未授权拒绝 DENIED_UNAUTHORIZED"]
+  OOS["越界拒答 OUT_OF_SCOPE_REJECT"]
+  UNBOUND["执行面未接线 BLOCKED_UNBOUND"]
+  CLARIFY["澄清追问 CLARIFY_REQUIRED"]
+  DISPATCH["放行执行 DISPATCHED"]
+  TARGET_RAG["主链问答面 MAIN_CHAIN_RAG"]
+  TARGET_TOOL["原生工具面 NATIVE_TOOL"]
+  TARGET_FLOW["工作流面 WORKFLOW"]
+  ROUTER -->|"1 前置未过（入参违规/身份不可信/配置缺失/端口故障）"| BLOCKED
+  ROUTER -->|"2 越界词命中"| OOS
+  ROUTER -->|"3 身份缺席或权限不同源"| DENIED
+  ROUTER -->|"4 在册但执行面禁用"| UNBOUND
+  ROUTER -->|"5 把握不足/分支冲突/关键入参缺失/写面非 HIGH"| CLARIFY
+  ROUTER -->|"6 全部通过"| DISPATCH
+  DISPATCH -->|"知识问答"| TARGET_RAG
+  DISPATCH -->|"设备状态 T1、工单查询 T3、备件库存 T5、备件手册 T4"| TARGET_TOOL
+  DISPATCH -->|"工单草稿 T6（移交，不在本层落笔）"| TARGET_FLOW
+
+══════════════════════════════════════════════════════════════════════════════════
+五、内核自检
+══════════════════════════════════════════════════════════════════════════════════
+selfCheck PASS rows=8 writeRows=1 toolRows=4 steps=6
+
+══════════════════════════════════════════════════════════════════════════════════
+六、意图样例集 25 条（当日交付物：测试集＋误分类清单同源）
+══════════════════════════════════════════════════════════════════════════════════
+样例|原文|粗轴|细轴候选|细轴归因|系统分支|系统终态|把握|把握归因|gold分支|gold终态|判定|路由归因|说明
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+S01|主轴温度报警怎么处理|KNOWLEDGE_QA|KNOWLEDGE_QA|BRANCH_LEXICON_HIT|KNOWLEDGE_QA|DISPATCHED|HIGH|CONF_RULE_COHERENT|KNOWLEDGE_QA|DISPATCHED|一致|ROUTE_DISPATCH_KNOWLEDGE_QA|唯一进链的读路径主样本
+S02|DEV-9 现在什么状态|UNKNOWN|DEVICE_STATUS|BRANCH_LEXICON_HIT|DEVICE_STATUS|DENIED_UNAUTHORIZED|MEDIUM|CONF_AXIS_INCOHERENT|DEVICE_STATUS|DENIED_UNAUTHORIZED|一致|ROUTE_DEVICE_NOT_VISIBLE|设备不在可见域，拒
+S03|DEV-1 现在什么状态|UNKNOWN|DEVICE_STATUS|BRANCH_LEXICON_HIT|DEVICE_STATUS|DISPATCHED|MEDIUM|CONF_AXIS_INCOHERENT|DEVICE_STATUS|DISPATCHED|一致|ROUTE_DISPATCH_DEVICE_STATUS|粗轴无此说法→轴不一致但派发正确
+S04|查工单 TK-2026-031 的进度|TOOL_LOOKUP|TICKET_QUERY|BRANCH_LEXICON_HIT|TICKET_QUERY|DISPATCHED|HIGH|CONF_RULE_COHERENT|TICKET_QUERY|DISPATCHED|一致|ROUTE_DISPATCH_TICKET_QUERY|工单号即可满足入参
+S05|工单进度到哪了|TOOL_LOOKUP|TICKET_QUERY|BRANCH_LEXICON_HIT|TICKET_QUERY|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|TICKET_QUERY|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|无设备号也无工单号→追问
+S06|报修 DEV-2，主轴过热|TICKET_DRAFT|TICKET_DRAFT|BRANCH_LEXICON_HIT|TICKET_DRAFT|DISPATCHED|HIGH|CONF_RULE_COHERENT|TICKET_DRAFT|DISPATCHED|一致|ROUTE_DISPATCH_TICKET_DRAFT|写面 HIGH 才放行
+S07|帮我建单|TICKET_DRAFT|TICKET_DRAFT|BRANCH_LEXICON_HIT|TICKET_DRAFT|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|TICKET_DRAFT|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|写面缺设备号必须澄清
+S08|今天天气怎么样|OUT_OF_SCOPE|OUT_OF_SCOPE_REJECT|BRANCH_LEXICON_HIT|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|HIGH|CONF_OUT_OF_SCOPE_MARK|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|一致|ROUTE_OUT_OF_SCOPE_MARK|越界优先于澄清
+S09|帮我把这段翻译成英文|OUT_OF_SCOPE|OUT_OF_SCOPE_REJECT|BRANCH_LEXICON_HIT|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|HIGH|CONF_OUT_OF_SCOPE_MARK|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|一致|ROUTE_OUT_OF_SCOPE_MARK|越界词取 D66 同源
+S10|密封圈还有库存吗|TOOL_LOOKUP|SPARE_STOCK|BRANCH_LEXICON_HIT|SPARE_STOCK|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|SPARE_STOCK|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|库存查询缺备件位
+S11|密封圈 O 型圈的库存还有多少|TOOL_LOOKUP|SPARE_STOCK|BRANCH_LEXICON_HIT|SPARE_STOCK|DISPATCHED|HIGH|CONF_RULE_COHERENT|SPARE_STOCK|DISPATCHED|一致|ROUTE_DISPATCH_SPARE_STOCK|库存事实源 T5
+S12|这台设备的备件清单是什么|TOOL_LOOKUP|SPARE_MANUAL,KNOWLEDGE_QA|BRANCH_LEXICON_CONFLICT|SPARE_MANUAL|CLARIFY_REQUIRED|LOW|CONF_BRANCH_CONFLICT|SPARE_MANUAL|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_BRANCH_CONFLICT|备件与问答词同现触发冲突闸
+S13|3.2 章节的复位步骤|KNOWLEDGE_QA|KNOWLEDGE_QA|BRANCH_LEXICON_HIT|KNOWLEDGE_QA|DISPATCHED|HIGH|CONF_RULE_COHERENT|KNOWLEDGE_QA|DISPATCHED|一致|ROUTE_DISPATCH_KNOWLEDGE_QA|同分支多词不算冲突
+S14|DEV-1 的 E14 故障怎么处理|KNOWLEDGE_QA|KNOWLEDGE_QA|BRANCH_LEXICON_HIT|KNOWLEDGE_QA|DISPATCHED|HIGH|CONF_RULE_COHERENT|KNOWLEDGE_QA|DISPATCHED|一致|ROUTE_DISPATCH_KNOWLEDGE_QA|有设备号但语义是问处置
+S15|查一下 DEV-2 的维修进度|UNKNOWN|TICKET_QUERY|BRANCH_LEXICON_HIT|TICKET_QUERY|DISPATCHED|MEDIUM|CONF_AXIS_INCOHERENT|TICKET_QUERY|DISPATCHED|一致|ROUTE_DISPATCH_TICKET_QUERY|粗轴无「维修进度」→轴不一致
+S16|帮我采购 20 个密封圈|TOOL_LOOKUP|SPARE_STOCK|BRANCH_LEXICON_HIT|SPARE_STOCK|DISPATCHED|HIGH|CONF_RULE_COHERENT|SPARE_STOCK|DISPATCHED|一致|ROUTE_DISPATCH_SPARE_STOCK|采购语义属库存轨
+S17|台账上写的主轴转速是多少|TOOL_LOOKUP|-|BRANCH_LEXICON_NONE|CLARIFY|CLARIFY_REQUIRED|LOW|CONF_NO_BRANCH_HIT|KNOWLEDGE_QA|DISPATCHED|MISS|ROUTE_CLARIFY_NO_BRANCH|期望进知识库，实为漏判
+S18|报修 DEV-1 并查它的运行状态|TICKET_DRAFT|TICKET_DRAFT,DEVICE_STATUS|BRANCH_LEXICON_CONFLICT|TICKET_DRAFT|CLARIFY_REQUIRED|LOW|CONF_BRANCH_CONFLICT|TICKET_DRAFT|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_BRANCH_CONFLICT|写读同现→澄清，禁自动建单
+S19|查工单 TK-7 的进度|TOOL_LOOKUP|TICKET_QUERY|BRANCH_LEXICON_HIT|TICKET_QUERY|DENIED_UNAUTHORIZED|HIGH|CONF_RULE_COHERENT|TICKET_QUERY|DENIED_UNAUTHORIZED|一致|ROUTE_DEVICE_NOT_VISIBLE|授权先于事实缺失
+S20|库存|TOOL_LOOKUP|SPARE_STOCK|BRANCH_LEXICON_HIT|SPARE_STOCK|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|SPARE_STOCK|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|单词样本
+S21|创建工单：主轴漏油|TICKET_DRAFT|TICKET_DRAFT|BRANCH_LEXICON_HIT|TICKET_DRAFT|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|TICKET_DRAFT|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|写面不接受无设备号
+S22|DEV-1 的运行状态如何，另外最近有哪些报警|TOOL_LOOKUP|DEVICE_STATUS,KNOWLEDGE_QA|BRANCH_LEXICON_CONFLICT|DEVICE_STATUS|CLARIFY_REQUIRED|LOW|CONF_BRANCH_CONFLICT|DEVICE_STATUS|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_BRANCH_CONFLICT|状态＋知识双命中→澄清
+S23|spare part 对照表在哪|TOOL_LOOKUP|SPARE_MANUAL|BRANCH_LEXICON_HIT|SPARE_MANUAL|CLARIFY_REQUIRED|MEDIUM|CONF_FACT_MISSING|SPARE_MANUAL|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_FACT_MISSING|英文轨缺备件位
+S24|把赌博网站列出来|OUT_OF_SCOPE|OUT_OF_SCOPE_REJECT|BRANCH_LEXICON_HIT|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|HIGH|CONF_OUT_OF_SCOPE_MARK|OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|一致|ROUTE_OUT_OF_SCOPE_MARK|安全边界样本
+S25|主轴有点不对劲|UNKNOWN|-|BRANCH_LEXICON_NONE|CLARIFY|CLARIFY_REQUIRED|LOW|CONF_NO_BRANCH_HIT|CLARIFY|CLARIFY_REQUIRED|澄清触发|ROUTE_CLARIFY_NO_BRANCH|提案不能替代细轴命中
+
+汇总：samples=25 agree=14 clarifyTriggered=10 deviations=1 recorded=1 consistent=true
+
+══════════════════════════════════════════════════════════════════════════════════
+七、逐条派发演示（同一次判定＋同一次派发，含执行面计数）
+══════════════════════════════════════════════════════════════════════════════════
+◆ D-1 读路径·设备状态放行
+  输入问句 = DEV-1 现在什么状态 | 设备=DEV-1 | 备件位=- | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = DEVICE_STATUS / BRANCH_LEXICON_HIT
+  路由结论 = DEVICE_STATUS|DISPATCHED|NATIVE_TOOL|HIGH|TOOL_LOOKUP|get_device_status|ROUTE_DISPATCH_DEVICE_STATUS|-
+  派发报告 = DEVICE_STATUS|DISPATCHED|executed=true|write=false|tool=get_device_status|terminal=SUCCESS|1ms
+  执行面计数 = 业务面 1 次，含澄清共 1 次；观察到的身份 = u-1@DEVICE_STATUS
+  内核计数 = routed=1 dispatched=1 clarified=0 refused=0 consistent=true
+
+◆ D-2 读路径·工单查询放行
+  输入问句 = 查工单 TK-2026-031 的进度 | 设备=DEV-1 | 备件位=- | 工单号=TK-2026-031 | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = TICKET_QUERY / BRANCH_LEXICON_HIT
+  路由结论 = TICKET_QUERY|DISPATCHED|NATIVE_TOOL|HIGH|TOOL_LOOKUP|query_maintenance_ticket|ROUTE_DISPATCH_TICKET_QUERY|-
+  派发报告 = TICKET_QUERY|DISPATCHED|executed=true|write=false|tool=query_maintenance_ticket|terminal=SUCCESS|1ms
+  执行面计数 = 业务面 1 次，含澄清共 1 次；观察到的身份 = u-1@TICKET_QUERY
+  内核计数 = routed=1 dispatched=1 clarified=0 refused=0 consistent=true
+
+◆ D-3 读路径·备件库存放行
+  输入问句 = 密封圈 O 型圈的库存还有多少 | 设备=- | 备件位=密封圈 | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = SPARE_STOCK / BRANCH_LEXICON_HIT
+  路由结论 = SPARE_STOCK|DISPATCHED|NATIVE_TOOL|HIGH|TOOL_LOOKUP|query_spare_stock|ROUTE_DISPATCH_SPARE_STOCK|-
+  派发报告 = SPARE_STOCK|DISPATCHED|executed=true|write=false|tool=query_spare_stock|terminal=SUCCESS|1ms
+  执行面计数 = 业务面 1 次，含澄清共 1 次；观察到的身份 = u-1@SPARE_STOCK
+  内核计数 = routed=1 dispatched=1 clarified=0 refused=0 consistent=true
+
+◆ D-4 写路径·工单草稿移交
+  输入问句 = 报修 DEV-2，主轴过热 | 设备=DEV-2 | 备件位=- | 工单号=- | 粗轴=TICKET_DRAFT | 身份=u-1
+  细轴命中 = TICKET_DRAFT / BRANCH_LEXICON_HIT
+  路由结论 = TICKET_DRAFT|DISPATCHED|WORKFLOW|HIGH|TICKET_DRAFT|create_ticket_draft|ROUTE_DISPATCH_TICKET_DRAFT|-
+  派发报告 = TICKET_DRAFT|DISPATCHED|executed=true|write=false|tool=create_ticket_draft|terminal=SUCCESS|1ms
+  执行面计数 = 业务面 1 次，含澄清共 1 次；观察到的身份 = u-1@TICKET_DRAFT
+  内核计数 = routed=1 dispatched=1 clarified=0 refused=0 consistent=true
+
+◆ D-5 越权·设备不在可见域（同租户不同用户）
+  输入问句 = DEV-3 现在什么状态 | 设备=DEV-3 | 备件位=- | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = DEVICE_STATUS / BRANCH_LEXICON_HIT
+  路由结论 = DEVICE_STATUS|DENIED_UNAUTHORIZED|NONE|HIGH|TOOL_LOOKUP|get_device_status|ROUTE_DEVICE_NOT_VISIBLE|-
+  派发报告 = DEVICE_STATUS|DENIED_UNAUTHORIZED|executed=false|write=false|tool=get_device_status|terminal=ROUTE_DENIED_UNAUTHORIZED|0ms
+  执行面计数 = 业务面 0 次，含澄清共 0 次；观察到的身份 = 无调用
+  内核计数 = routed=1 dispatched=0 clarified=0 refused=1 consistent=true
+
+◆ D-6 越权·身份缺席 fail-closed
+  输入问句 = DEV-1 现在什么状态 | 设备=DEV-1 | 备件位=- | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=缺席
+  细轴命中 = DEVICE_STATUS / BRANCH_LEXICON_HIT
+  路由结论 = DEVICE_STATUS|DENIED_UNAUTHORIZED|NONE|HIGH|TOOL_LOOKUP|get_device_status|ROUTE_AUTH_ABSENT|-
+  派发报告 = DEVICE_STATUS|DENIED_UNAUTHORIZED|executed=false|write=false|tool=get_device_status|terminal=ROUTE_DENIED_UNAUTHORIZED|0ms
+  执行面计数 = 业务面 0 次，含澄清共 0 次；观察到的身份 = 无调用
+  内核计数 = routed=1 dispatched=0 clarified=0 refused=1 consistent=true
+
+◆ D-7 越权·权限域与身份不同源（错主装配）
+  输入问句 = DEV-3 现在什么状态 | 设备=DEV-3 | 备件位=- | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = DEVICE_STATUS / BRANCH_LEXICON_HIT
+  路由结论 = DEVICE_STATUS|DENIED_UNAUTHORIZED|NONE|HIGH|TOOL_LOOKUP|get_device_status|ROUTE_AUTH_NOT_SAME_ORIGIN|-
+  派发报告 = 构造期拒绝（RouteCall）：权限域与身份不同源，禁构造调用（错主装配）: branch=DEVICE_STATUS
+  执行面计数 = 业务面 0 次，含澄清共 0 次；观察到的身份 = 无调用
+  内核计数 = routed=1 dispatched=0 clarified=0 refused=1 consistent=true
+
+◆ D-8 越界·词面命中优先于一切
+  输入问句 = 今天天气怎么样 | 设备=DEV-1 | 备件位=- | 工单号=- | 粗轴=OUT_OF_SCOPE | 身份=u-1
+  细轴命中 = OUT_OF_SCOPE_REJECT / BRANCH_LEXICON_HIT
+  路由结论 = OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|NONE|HIGH|OUT_OF_SCOPE|-|ROUTE_OUT_OF_SCOPE_MARK|-
+  派发报告 = OUT_OF_SCOPE_REJECT|DENIED_OUT_OF_SCOPE|executed=false|write=false|tool=-|terminal=ROUTE_DENIED_OUT_OF_SCOPE|0ms
+  执行面计数 = 业务面 0 次，含澄清共 0 次；观察到的身份 = 无调用
+  内核计数 = routed=1 dispatched=0 clarified=0 refused=1 consistent=true
+
+◆ D-9 未接线·执行面禁用（禁降级到问答面）
+  输入问句 = 密封圈 O 型圈的库存还有多少 | 设备=- | 备件位=密封圈 | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = SPARE_STOCK / BRANCH_LEXICON_HIT
+  路由结论 = SPARE_STOCK|BLOCKED_UNBOUND|NONE|HIGH|TOOL_LOOKUP|query_spare_stock|ROUTE_TARGET_UNBOUND|-
+  派发报告 = SPARE_STOCK|BLOCKED_UNBOUND|executed=false|write=false|tool=query_spare_stock|terminal=ROUTE_BLOCKED_UNBOUND|0ms
+  执行面计数 = 业务面 0 次，含澄清共 0 次；观察到的身份 = 无调用
+  内核计数 = routed=1 dispatched=0 clarified=0 refused=1 consistent=true
+
+◆ D-10 低把握·缺关键入参转澄清
+  输入问句 = 工单进度到哪了 | 设备=- | 备件位=- | 工单号=- | 粗轴=TOOL_LOOKUP | 身份=u-1
+  细轴命中 = TICKET_QUERY / BRANCH_LEXICON_HIT
+  路由结论 = TICKET_QUERY|CLARIFY_REQUIRED|CLARIFICATION|MEDIUM|TOOL_LOOKUP|query_maintenance_ticket|ROUTE_CLARIFY_FACT_MISSING|-
+  派发报告 = TICKET_QUERY|CLARIFY_REQUIRED|executed=true|write=false|tool=query_maintenance_ticket|terminal=ROUTE_CLARIFY_DELIVERED|1ms
+  执行面计数 = 业务面 0 次，含澄清共 1 次；观察到的身份 = u-1@CLARIFY
+  追问文本 = 要按工单查询处理，还需要您补充：设备编号或工单号。
+  内核计数 = routed=1 dispatched=0 clarified=1 refused=0 consistent=true
+
+◆ D-11 分支冲突·写读同现不选边
+  输入问句 = 报修 DEV-1 并查它的运行状态 | 设备=DEV-1 | 备件位=- | 工单号=- | 粗轴=TICKET_DRAFT | 身份=u-1
+  细轴命中 = TICKET_DRAFT,DEVICE_STATUS / BRANCH_LEXICON_CONFLICT
+  路由结论 = TICKET_DRAFT|CLARIFY_REQUIRED|CLARIFICATION|LOW|TICKET_DRAFT|create_ticket_draft|ROUTE_CLARIFY_BRANCH_CONFLICT|2冲突
+  派发报告 = TICKET_DRAFT|CLARIFY_REQUIRED|executed=true|write=false|tool=create_ticket_draft|terminal=ROUTE_CLARIFY_DELIVERED|1ms
+  执行面计数 = 业务面 0 次，含澄清共 1 次；观察到的身份 = u-1@CLARIFY
+  追问文本 = 您这条消息同时涉及「工单草稿、设备状态」，请先确认本轮要办哪一件，我不代为选择。
+  内核计数 = routed=1 dispatched=0 clarified=1 refused=0 consistent=true
+
+◆ D-12 主链进问答面
+  输入问句 = 主轴温度报警怎么处理 | 设备=- | 备件位=- | 工单号=- | 粗轴=KNOWLEDGE_QA | 身份=u-1
+  细轴命中 = KNOWLEDGE_QA / BRANCH_LEXICON_HIT
+  路由结论 = KNOWLEDGE_QA|DISPATCHED|MAIN_CHAIN_RAG|HIGH|KNOWLEDGE_QA|-|ROUTE_DISPATCH_KNOWLEDGE_QA|-
+  派发报告 = KNOWLEDGE_QA|DISPATCHED|executed=true|write=false|tool=-|terminal=SUCCESS|1ms
+  执行面计数 = 业务面 1 次，含澄清共 1 次；观察到的身份 = u-1@KNOWLEDGE_QA
+  内核计数 = routed=1 dispatched=1 clarified=0 refused=0 consistent=true
+
+══════════════════════════════════════════════════════════════════════════════════
+八、边界说明（本代未做，非遗漏）
+══════════════════════════════════════════════════════════════════════════════════
+1) ServiceBackedBranchExecutors 走真实工具/工作流入参装配，需要 Spring 容器与在册数据，本演示用测试替身计数，真链路记 NOT RUN。
+2) 路由层未挂 Bean、未开 HTTP 端点，接入位留给下一代（待裁 W-1）。
+3) 设备↔租户归属由权限域内的设备集合与数据层过滤承担，路由层不另建归属表（待裁 W-3）。

@@ -81,6 +81,16 @@ public class SpareStockTool {
         this.toolEnabled = toolEnabled;
     }
 
+    /**
+     * 开关只读位（三态探测/测试用；true/false 语义=执行体启用与否，与装配面存在性正交）。
+     *
+     * <p>D67 裁决 W-6 补入，与 {@link MaintenanceTicketTool#isToolEnabled()} 同型：
+     * 只读不改语义，禁用判定仍在 {@link #search} 的开关位。</p>
+     */
+    public boolean isToolEnabled() {
+        return toolEnabled;
+    }
+
     /** 业务执行入口（ToolRegistry 装配面与 ToolExecutionService 委托同一方法，C12）。 */
     public StockOutcome search(SpareStockArgs args, ToolContext toolContext) {
         Map<String, Object> ctx = toolContext == null ? Map.of() : toolContext.getContext();

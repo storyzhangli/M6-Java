@@ -1,0 +1,80 @@
+D67 git 状态与文件清单（R2 裁决落地后收工终态，2026-12-20 本机实测）
+仓库根：E:\AI\project\AI-Learning-one\M6-Java ｜ 分支：master ｜ HEAD：445989a（本代未 commit／未 push，全部改动留在工作区）
+对照：R1 终态件见同目录 D67-git-状态与文件清单.txt（未删）。
+
+=== 1. porcelain 全量（现测） ===
+   M D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainAssemblyTest.java
+   M D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/SparePartTool.java
+   M D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/SpareStockTool.java
+   M D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/TicketDraftTool.java
+   M D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java
+  ?? D67/D67_AW_RABB/src/main/java/com/zl/d67/mainchain/route/
+  ?? D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/route/
+  ?? "docs/evidence/D66/D66-R3-\345\233\236\345\241\253\350\256\260\345\275\225.md"
+  ?? docs/evidence/D67/
+  ?? docs/proj_docs/D67/
+行数 = 10
+
+=== 2. 已跟踪件改动面（git diff --stat HEAD） ===
+   .../java/com/zl/d66/mainchain/MainChainAssemblyTest.java     | 12 +++++++++++-
+   .../src/main/java/com/zl/d67/tool/SparePartTool.java         | 11 +++++++++++
+   .../src/main/java/com/zl/d67/tool/SpareStockTool.java        | 10 ++++++++++
+   .../src/main/java/com/zl/d67/tool/TicketDraftTool.java       | 12 ++++++++++++
+   .../java/com/zl/d67/mainchain/MainChainAssemblyTest.java     | 11 ++++++++++-
+   5 files changed, 54 insertions(+), 2 deletions(-)
+
+=== 3. 本代改动的已跟踪件逐件规格 ===
+  D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/SparePartTool.java  现 19079 B / 363 LF / CR=0 / BOM=False   入库版 18518 B
+  D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/SpareStockTool.java  现 11392 B / 223 LF / CR=0 / BOM=False   入库版 10994 B
+  D67/D67_AW_RABB/src/main/java/com/zl/d67/tool/TicketDraftTool.java  现 13031 B / 258 LF / CR=0 / BOM=False   入库版 12399 B
+  D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java  现 17937 B / 312 LF / CR=0 / BOM=False   入库版 17124 B
+  D66/D66_AW_IODMP/src/test/java/com/zl/d66/mainchain/MainChainAssemblyTest.java  现 18770 B / 326 LF / CR=0 / BOM=False   入库版 17900 B
+
+=== 4. route 包未跟踪件逐件规格（main 15 ＋ test 11） ===
+  BranchAuthorizer.java     4681 B     96 LF  CR=0  BOM=False
+  BranchAuthRequirement.java     3247 B     68 LF  CR=0  BOM=False
+  BranchExecutors.java     4618 B     90 LF  CR=0  BOM=False
+  BranchLexicon.java    11085 B    209 LF  CR=0  BOM=False
+  BranchRouter.java    12670 B    257 LF  CR=0  BOM=False
+  BusinessBranch.java     7147 B    146 LF  CR=0  BOM=False
+  RouteCall.java     3071 B     61 LF  CR=0  BOM=False
+  RouteConfidence.java     5858 B    120 LF  CR=0  BOM=False
+  RouteDecision.java     7796 B    146 LF  CR=0  BOM=False
+  RouteExecutionReport.java     5622 B    104 LF  CR=0  BOM=False
+  RouteFacts.java     5751 B    118 LF  CR=0  BOM=False
+  RouteOutcome.java     4333 B     91 LF  CR=0  BOM=False
+  RouteTable.java    13995 B    267 LF  CR=0  BOM=False
+  RouteTarget.java     3058 B     60 LF  CR=0  BOM=False
+  ServiceBackedBranchExecutors.java    14321 B    260 LF  CR=0  BOM=False
+  -- 小计 src/main/java/com/zl/d67/mainchain/route → 15 件 / 107253 B / 2093 LF
+  BranchAuthorizationTest.java    15737 B    271 LF  CR=0  BOM=False
+  BranchBoundaryGuardTest.java    17678 B    302 LF  CR=0  BOM=False
+  BranchConfidenceClarifyTest.java    14046 B    234 LF  CR=0  BOM=False
+  BranchIntentSamples.java    15552 B    253 LF  CR=0  BOM=False
+  BranchRouteDeterminismTest.java     8965 B    166 LF  CR=0  BOM=False
+  BranchRouteTableTest.java    23139 B    429 LF  CR=0  BOM=False
+  BranchSampleRoutingTest.java    11152 B    202 LF  CR=0  BOM=False
+  BranchTestPrincipals.java     3591 B     92 LF  CR=0  BOM=False
+  BranchZeroSideEffectTest.java    15291 B    263 LF  CR=0  BOM=False
+  RouteSourceScan.java     6053 B    162 LF  CR=0  BOM=False
+  ScriptedBranchExecutors.java     4100 B    115 LF  CR=0  BOM=False
+  -- 小计 src/test/java/com/zl/d67/mainchain/route → 11 件 / 135304 B / 2489 LF
+
+=== 5. R2 新增证据件 ===
+  docs/evidence/D67/demo/D67-演示输出-R2.txt  24075 B
+  docs/evidence/D67/contracts/D67-路由表与分支契约-R2.md  9542 B
+  docs/evidence/D67/tests/D67-测试结果汇总-R2.md  5342 B
+  docs/evidence/D67/tests/D67-全量surefire清单-R2.txt  4656 B
+  docs/evidence/D66/D66-R3-回填记录.md  4377 B
+  docs/evidence/D67/tests/surefire-route-r2/  7 份 / 465886 B（128 项 0F 0E 0S）
+
+=== 6. R2 日志 ===
+  logs/D67/d67-b9-route-r2.txt  10084 B
+  logs/D67/d67-b10-route-r2-guard.txt  10987 B
+  logs/D67/d67-b11-module-full-r2.txt  288244 B
+  logs/D66/d66-r3-b1-assembly-backfill.txt  6796 B
+  logs/D66/d66-r3-b2-full-module.txt  282733 B
+
+=== 7. 授权与处置 ===
+本代无 commit／push；D66 侧改动仅限裁决 W-5 授权的 1 个测试件（+11/-1），未碰 D66 main 源码、pom、前代证据与交付文档。
+docs/temp_docs/ 与 logs/ 受 .gitignore 第 40／41 行忽略，不入 porcelain；本代未删除任何临时件、日志或证据件。

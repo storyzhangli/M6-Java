@@ -1,0 +1,96 @@
+D67 git 状态与文件清单（取证时间 2026-12-20 本机实测）
+仓库根：E:\AI\project\AI-Learning-one\M6-Java   取数命令均带 git -C，Shell＝PowerShell 7.6.4
+授权边界：本代无 commit／push 授权，工作区改动全部留在盘上等用户自行提交。
+
+=== 1. 分支与 HEAD ===
+branch: master
+HEAD  : 445989a  D67 项目基础骨架
+近 3 次提交：
+  445989a 2026-12-20 D67 项目基础骨架
+  bef18f1 2026-12-19 D66 项目迭代 R1
+  aabbbbe 2026-12-19 D66 项目基础骨架
+
+=== 2. git status --porcelain=v1（首次取证，交付文档产出前） ===
+   M D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java
+  ?? D67/D67_AW_RABB/src/main/java/com/zl/d67/mainchain/route/
+  ?? D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/route/
+  ?? docs/evidence/D67/
+porcelain 行数 = 4（收工复测见第 8 节）
+
+=== 3. git diff --name-only HEAD（已跟踪文件改动面） ===
+  D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java
+已跟踪改动数 = 1
+
+=== 4. 未跟踪新增件逐件字节（本代产物） ===
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BranchAuthorizer.java      4681 B     96 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BranchAuthRequirement.java      3247 B     68 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BranchExecutors.java      4618 B     90 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BranchLexicon.java     10363 B    201 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BranchRouter.java     12670 B    257 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\BusinessBranch.java      7147 B    146 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteCall.java      3071 B     61 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteConfidence.java      5858 B    120 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteDecision.java      7796 B    146 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteExecutionReport.java      5622 B    104 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteFacts.java      5751 B    118 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteOutcome.java      4333 B     91 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteTable.java     13995 B    267 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\RouteTarget.java      3058 B     60 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\main\java\com\zl\d67\mainchain\route\ServiceBackedBranchExecutors.java     12938 B    240 LF  CR=0  BOM=False
+  -- 小计：D67/D67_AW_RABB/src/main/java/com/zl/d67/mainchain/route → 15 件 / 105148 B
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchAuthorizationTest.java     15737 B    271 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchBoundaryGuardTest.java     12604 B    226 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchConfidenceClarifyTest.java     14046 B    234 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchIntentSamples.java     14204 B    232 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchRouteDeterminismTest.java      8965 B    166 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchRouteTableTest.java     23139 B    429 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchSampleRoutingTest.java      9138 B    170 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchTestPrincipals.java      3591 B     92 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\BranchZeroSideEffectTest.java     15291 B    263 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\RouteSourceScan.java      6053 B    162 LF  CR=0  BOM=False
+  D67\D67_AW_RABB\src\test\java\com\zl\d67\mainchain\route\ScriptedBranchExecutors.java      4100 B    115 LF  CR=0  BOM=False
+  -- 小计：D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/route → 11 件 / 126868 B
+  （另有 1 件已跟踪改动：D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java，见第 3 节）
+
+=== 5. 模块规模（现量） ===
+  main .java 件数 = 471 ；同根非 java 资源件 = 0
+  test .java 件数 = 62 ；同根非 java 资源件 = 0
+  src/main/resources 件数 = 29
+  编译产物源文件计数（b2 日志）：Compiling 471 source files（main 456 迁入 + 15 本代新增）
+  测试源文件计数（b3 日志）：Compiling 62 source files（test 51 迁入 + 11 本代新增）
+
+=== 6. 归档件清单 ===
+  demo\D67-演示输出.txt  23955 B
+  tests\D67-测试结果汇总.md  3655 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchAuthorizationTest.xml  65524 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchBoundaryGuardTest.xml  65127 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchConfidenceClarifyTest.xml  65233 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchRouteDeterminismTest.xml  64640 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchRouteTableTest.xml  66275 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchSampleRoutingTest.xml  73491 B
+  tests\surefire-route\TEST-com.zl.d67.mainchain.route.BranchZeroSideEffectTest.xml  65219 B
+
+=== 7. 日志清单（logs\D67，禁删） ===
+  d67-b0-baseline-full.txt  286943 B
+  d67-b1-assembly-refixed.txt  5935 B
+  d67-b2-route-compile.txt  2187 B
+  d67-b3-testcompile.txt  2514 B
+  d67-b4-route-subset.txt  9535 B
+  d67-b5-route-subset-rerun.txt  21184 B
+  d67-b6-route-subset-fix.txt  12697 B
+  d67-b7-route-subset-green.txt  10087 B
+  d67-b8-module-full.txt  290889 B
+
+=== 8. 收工终态复测（本代最后一次实测） ===
+porcelain 行数 = 5
+   M D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java
+  ?? D67/D67_AW_RABB/src/main/java/com/zl/d67/mainchain/route/
+  ?? D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/route/
+  ?? docs/evidence/D67/
+  ?? docs/proj_docs/D67/
+已跟踪改动数 = 1
+  D67/D67_AW_RABB/src/test/java/com/zl/d67/mainchain/MainChainAssemblyTest.java
+交付文档面：
+  docs/proj_docs/D67/D67-路由分支判定说明与操作实践指南.md  30510 B  391 LF
+  docs/proj_docs/D67/D67-路由与业务分支迭代全量记录.md  13014 B  140 LF
+说明：docs/temp_docs/ 与 logs/ 被 .gitignore 第 40／41 行有意忽略，不在 porcelain 中出现；本代无 commit／push 授权。

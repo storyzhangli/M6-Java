@@ -1,0 +1,57 @@
+D67 模块全量 surefire 清单（R2 终态 b11，现算自 target\surefire-reports\TEST-*.xml）
+统计口径：XML 件数 = 50 ；用例合计 = 634 ；失败 = 0 ；错误 = 0 ；跳过 = 6
+对账：506（R1 基线）＋128（R2 路由面，含 S-07／G-44／G-45 三项新增）＝634 ＝ 本表现算值。
+跳过 6 项全部位于 com.zl.d67.mcp.NativeToolsProductionChainTest（gate 条件跳过，状态 NOT RUN）。
+原始日志：logs\D67\d67-b11-module-full-r2.txt（BUILD SUCCESS，Total time 02:22 min，exit=0）。
+路由面 7 件 XML 另存 docs\evidence\D67\tests\surefire-route-r2\。
+
+com.zl.d67.config.ProductionFacadeSelectionTest            tests=  9 F=0 E=0 S=0
+com.zl.d67.mainchain.ChainAskControllerTest                tests= 11 F=0 E=0 S=0
+com.zl.d67.mainchain.DeterministicMainChainOrderingTest    tests= 14 F=0 E=0 S=0
+com.zl.d67.mainchain.MainChainAssemblyTest                 tests=  7 F=0 E=0 S=0
+com.zl.d67.mainchain.MainChainBoundaryGuardTest            tests= 19 F=0 E=0 S=0
+com.zl.d67.mainchain.MainChainDeterminismTest              tests=  7 F=0 E=0 S=0
+com.zl.d67.mainchain.MainChainFailureSemanticsTest         tests= 22 F=0 E=0 S=0
+com.zl.d67.mainchain.MainChainTrustBoundaryTest            tests= 12 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchAuthorizationTest         tests= 17 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchBoundaryGuardTest         tests= 16 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchConfidenceClarifyTest     tests= 15 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchRouteDeterminismTest      tests=  9 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchRouteTableTest            tests= 25 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchSampleRoutingTest         tests= 32 F=0 E=0 S=0
+com.zl.d67.mainchain.route.BranchZeroSideEffectTest        tests= 14 F=0 E=0 S=0
+com.zl.d67.mainchain.RuleIntentClassifierTest              tests= 22 F=0 E=0 S=0
+com.zl.d67.mainchain.ServiceBackedChainPortsTest           tests= 35 F=0 E=0 S=0
+com.zl.d67.mainchain.StageContractTableTest                tests= 32 F=0 E=0 S=0
+com.zl.d67.mcp.McpBridgeFailClosedTest                     tests=  9 F=0 E=0 S=0
+com.zl.d67.mcp.McpClientConfigMatrixTest                   tests= 12 F=0 E=0 S=0
+com.zl.d67.mcp.McpClientDisabledIdentityTest               tests=  8 F=0 E=0 S=0
+com.zl.d67.mcp.McpClientDisconnectTest                     tests=  6 F=0 E=0 S=0
+com.zl.d67.mcp.McpClientTimeoutTest                        tests=  8 F=0 E=0 S=0
+com.zl.d67.mcp.McpClientUnavailabilityTest                 tests=  7 F=0 E=0 S=0
+com.zl.d67.mcp.McpConfigAbsenceMatrixTest                  tests= 19 F=0 E=0 S=0
+com.zl.d67.mcp.McpDialogBridgeAuthTest                     tests= 10 F=0 E=0 S=0
+com.zl.d67.mcp.McpDialogBridgeTest                         tests=  9 F=0 E=0 S=0
+com.zl.d67.mcp.McpPrincipalConsistencyGateTest             tests=  6 F=0 E=0 S=0
+com.zl.d67.mcp.McpPrincipalTrustBoundaryTest               tests= 16 F=0 E=0 S=0
+com.zl.d67.mcp.McpToolAllowlistAndRedactionTest            tests=  7 F=0 E=0 S=0
+com.zl.d67.mcp.McpToolTurnRouterR2Test                     tests= 10 F=0 E=0 S=0
+com.zl.d67.mcp.McpTrustBoundaryFailClosedTest              tests= 13 F=0 E=0 S=0
+com.zl.d67.mcp.McpV5FreezeGuardTest                        tests=  9 F=0 E=0 S=0
+com.zl.d67.mcp.NativeToolMcpConsistencyTest                tests= 13 F=0 E=0 S=0
+com.zl.d67.mcp.NativeToolsAssemblyGuardTest                tests= 10 F=0 E=0 S=0
+com.zl.d67.mcp.NativeToolsProductionChainTest              tests=  6 F=0 E=0 S=6
+com.zl.d67.mcp.NativeToolsRealProcessTest                  tests=  3 F=0 E=0 S=0
+com.zl.d67.mcp.NativeToolsRegistrationTest                 tests=  5 F=0 E=0 S=0
+com.zl.d67.mcp.ResourceIdentityGateTest                    tests=  9 F=0 E=0 S=0
+com.zl.d67.statemachine.ConcurrentUpdateCasTest            tests=  5 F=0 E=0 S=0
+com.zl.d67.statemachine.DuplicateEventIdempotencyTest      tests=  7 F=0 E=0 S=0
+com.zl.d67.statemachine.StateMachineIllegalTransitionTest  tests=  9 F=0 E=0 S=0
+com.zl.d67.statemachine.StateMachineLegalTransitionTest    tests=  8 F=0 E=0 S=0
+com.zl.d67.statemachine.StateRecordSensitiveGuardTest      tests= 10 F=0 E=0 S=0
+com.zl.d67.statemachine.TransitionTableCoverageTest        tests= 11 F=0 E=0 S=0
+com.zl.d67.workflow.DeviceIssueWorkflowTest                tests= 20 F=0 E=0 S=0
+com.zl.d67.workflow.NodeContractTableTest                  tests= 12 F=0 E=0 S=0
+com.zl.d67.workflow.WorkflowBoundaryGuardTest              tests= 14 F=0 E=0 S=0
+com.zl.d67.workflow.WorkflowRepeatExecutionTest            tests= 13 F=0 E=0 S=0
+com.zl.d67.workflow.WorkflowStateModelTest                 tests= 12 F=0 E=0 S=0
