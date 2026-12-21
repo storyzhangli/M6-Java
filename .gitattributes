@@ -177,3 +177,24 @@ D66/D66_AW_IODMP/src/main/resources/application.yml -text
 D66/D66_AW_IODMP/src/main/resources/logback-spring.xml -text
 D66/D66_AW_IODMP/src/main/resources/logback-mcp-stdio.xml -text
 D66/D66_AW_IODMP/src/test/resources/d66-table-fixtures/** -text
+# ── 本代追加（D68 收工，用户裁决「Q1–Q6 全部按推荐」中的 Q5，2026-12-21）：D68 点名 -text ──
+# 现测口径（非沿用）：追加前 D68 的 pom×2／application.yml／logback-spring.xml／
+#   logback-mcp-stdio.xml／d68-table-fixtures 经 `git check-attr text eol` 实测全部
+#   text: unspecified、eol: unspecified，工作区实测 CR=0（根 pom 10,187B、子 pom 10,792B、
+#   application.yml 32,220B、logback-spring.xml 2,190B、logback-mcp-stdio.xml 1,367B）；
+#   本仓 core.autocrlf=true、core.eol 未设 → fresh checkout 的 smudge 会改写这些件行尾。
+# 为何本代必须补：本代策略表／终态码断言直读 application.yml 键位（RecoveryCrossLayerTest），
+#   d68-table-fixtures 含 7 个 pdf 二进制 + FIXTURE-SHA256.txt 精确字节件，按文本处理即损坏。
+# 采 -text 而非 text eol=lf：归一会改写既有字节，违「证据只追加」；点名件实测纯 LF，
+#   -text 后工作区字节 = 库内字节，fresh checkout 不自毁（同 D66 段理由）。
+# 刻意不含（不无依据扩面）：① *.java —— 已由上文 `*.java text eol=lf` 覆盖（实测 set/lf）；
+#   ② D68 tools/** —— 6 个 *.schema.json 已被上文 `*.schema.json -text` 覆盖；
+#   ③ docs/** —— 已由上文 `docs/** -text -eol` 覆盖；
+#   ④ db/*.sql、static/**、application-local.yml.example、application-test.yml —— 前代段未点名，
+#      本代不扩面，列为在册未指面对象（见 D68 证据·裁决定案记录）。
+D68/pom.xml -text
+D68/D68_AW_FBRAT/pom.xml -text
+D68/D68_AW_FBRAT/src/main/resources/application.yml -text
+D68/D68_AW_FBRAT/src/main/resources/logback-spring.xml -text
+D68/D68_AW_FBRAT/src/main/resources/logback-mcp-stdio.xml -text
+D68/D68_AW_FBRAT/src/test/resources/d68-table-fixtures/** -text

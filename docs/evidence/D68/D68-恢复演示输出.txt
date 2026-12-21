@@ -1,0 +1,392 @@
+D68 失败分支／重试与终止 · 运行演示输出
+日期：2026-12-21  模块：D68_AW_FBRAT  包：com.zl.d68.recovery
+口径：以下文本全部运行时现算（RecoveryPolicy／FailureBranchGraph／RecoveryRunner），非手抄。
+探针源码：docs/temp_docs/D68/D68RecoveryDump.java（裸 javac/java，classpath=target/classes）
+────────────────────────────────────────────────────────────────
+[1] 结构自检（同源判据）
+  RecoveryPolicy.selfCheck      = PASS rows=24 coverage=24 replayRows=2 steps=7 families=6 natures=4
+  FailureBranchGraph.selfCheck  = PASS nodes=49 edges=95 mainEdges=5 branchRows=24 replayRows=2 replayIn=2 replayOut=2 mounts=7 hubEdges=24 reachable=49 sites=7
+  diagramCounts[去重节点,边,声明数,重复声明数] = [35, 52, 35, 0]
+  DECISION_STEPS=7  ROW_COUNT=24  coverageRatio=1.0
+────────────────────────────────────────────────────────────────
+[2] 判定序（账本逐步口径，共 7 步）
+  步 1：按（族,性质）查策略表——缺行即抛，禁默认处置
+  步 2：该位是否已收口（上游已终态或本账本已终止）→ 终止，原因 UPSTREAM_TERMINAL
+  步 3：重试权归属是否在本层（韧性层独占／禁重放）→ 收口动作，原因 REPLAY_FORBIDDEN
+  步 4：性质是否属重放候选（策略拒／缺料）→ 收口动作，原因 REPLAY_FORBIDDEN
+  步 5：故障位是否带写副作用（无幂等键不得重放）→ 收口动作，原因 REPLAY_FORBIDDEN
+  步 6：已用尝试数是否达前代契约上限 → 收口动作，原因 BUDGET_EXHAUSTED
+  步 7：以上全过 → 放行重放动作（REPLAY_SAME／REPLAY_ALTERNATIVE），计数 +1
+────────────────────────────────────────────────────────────────
+[3] 恢复预算来源（现读前代契约，非硬编码）
+  EVIDENCE_RETRIEVAL   maxAttempts=2  挂载节点=EVIDENCE  写副作用=否  出处=NodeContracts.EVIDENCE.maxAttempts
+  CLASSIFICATION       maxAttempts=1  挂载节点=CLASSIFY  写副作用=否  出处=NodeContracts.CLASSIFY.maxAttempts
+  INPUT_VALIDATION     maxAttempts=1  挂载节点=AUTHZ  写副作用=否  出处=StageContract.INPUT_VALIDATE.maxAttempts(恒 1)
+  ANSWER_GENERATION    maxAttempts=1  挂载节点=RESOLVE  写副作用=否  出处=StageContract.ANSWER_GENERATE.maxAttempts(恒 1)
+  TOOL_QUERY           maxAttempts=1  挂载节点=EVIDENCE  写副作用=否  出处=StageContract.RAG_RETRIEVE.maxAttempts(恒 1)
+  DRAFT_WRITE          maxAttempts=1  挂载节点=RESOLVE  写副作用=是  出处=NodeContracts.RESOLVE.maxAttempts
+  HUMAN_APPROVAL       maxAttempts=1  挂载节点=APPROVAL  写副作用=是  出处=NodeContracts.APPROVAL.maxAttempts
+  全局步限 DEFAULT_STEP_LIMIT = 14（= 故障位数 7 × 2，即每位最多「一次重放判定＋一次收口判定」）
+────────────────────────────────────────────────────────────────
+[4] 十条演示剧本（每条命中判定序的一个不同出口）
+    信号来源列写法：来源枚举@源标识；同签名＝SITE|族|性质|来源枚举 完全相同。
+  ── 剧本 A｜检索为空×瞬时（同签名重复）→ 先改写重放一次，再判无进展降级
+     故障位=EVIDENCE_RETRIEVAL 预算=2 注入信号=2 条
+     · EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#1(NodeOutcome.EMPTY@kb.search#q=循环泵振动) -> REPLAY_ALTERNATIVE attempts=1/2 left=1 权重=RECOVERY_LAYER status=- code=RECOVERY_REPLAY_ALTERNATIVE
+       note: 放行改写后重放，决策时剩余额度 1 次（上限 2，本次占用 1 次，出处 NodeContracts.EVIDENCE.maxAttempts）
+     · EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#2(NodeOutcome.EMPTY@kb.search#q=循环泵振动) -> DEGRADE_ANSWER/NO_PROGRESS attempts=2/2 left=0 权重=RECOVERY_LAYER status=ANSWERED code=SUCCESS
+       note: 同签名重复，重放未带来可观测变化（收口 降级回答 → ANSWERED，码 SUCCESS）
+     小结 steps=2 replays=1 循环闸拦停=1 收口=true（exhausted=false） terminal=DEGRADE_ANSWER/NO_PROGRESS status=ANSWERED code=SUCCESS
+     counters: decisions=2 replays=1 stops=1 budgetStops=0 noProgress=1 forbidden=0 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 B｜工具失败×瞬时（换来源，签名不同）→ 幂等读位先原位重放，预算 2 次用尽即终止
+     故障位=EVIDENCE_RETRIEVAL 预算=2 注入信号=2 条
+     · EVIDENCE_RETRIEVAL/TOOL_FAILURE/TRANSIENT#1(ToolOutcome.BACKEND_FAIL@ticket.read#id=77) -> REPLAY_SAME attempts=1/2 left=1 权重=RECOVERY_LAYER status=- code=RECOVERY_REPLAY_SAME
+       note: 放行原位重放，决策时剩余额度 1 次（上限 2，本次占用 1 次，出处 NodeContracts.EVIDENCE.maxAttempts）
+     · EVIDENCE_RETRIEVAL/TOOL_FAILURE/TRANSIENT#2(ToolOutcome.BACKEND_FAIL@ticket.read#id=77-after-reset) -> TERMINATE/BUDGET_EXHAUSTED attempts=2/2 left=0 权重=RECOVERY_LAYER status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+       note: 该位预算 2 次已用尽（出处 NodeContracts.EVIDENCE.maxAttempts）（收口 终止 → ABORTED_BACKEND，码 DATA_SOURCE_UNAVAILABLE）
+     小结 steps=2 replays=1 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/BUDGET_EXHAUSTED status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+     counters: decisions=2 replays=1 stops=1 budgetStops=1 noProgress=0 forbidden=0 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 C｜模型超时（分类器归 MODEL_TIMEOUT×永久）→ 重试权在韧性层，本层零重放直接收口
+     故障位=ANSWER_GENERATION 预算=1 注入信号=1 条
+     · ANSWER_GENERATION/MODEL_TIMEOUT/PERMANENT#1(StageOutcome.TIMED_OUT) -> TERMINATE/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=RESILIENCE_LAYER status=ABORTED_BACKEND code=AI_UNAVAILABLE
+       note: 重试权归韧性层独占，本层只判收口（收口 终止 → ABORTED_BACKEND，码 AI_UNAVAILABLE）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/REPLAY_FORBIDDEN status=ABORTED_BACKEND code=AI_UNAVAILABLE
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 D｜业务冲突×策略拒（审批冲突）→ 挂起待人工，结果码取前代提示码
+     故障位=HUMAN_APPROVAL 预算=1 注入信号=1 条
+     · HUMAN_APPROVAL/BUSINESS_CONFLICT/POLICY#1(StateErrorKind.APPROVAL_CONFLICT) -> SUSPEND_HUMAN/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=NO_REPLAY status=AWAITING_APPROVAL code=TICKET_DRAFT_CONFLICT
+       note: 重试权归禁重放，本层只判收口（收口 挂起待人工 → AWAITING_APPROVAL，码 TICKET_DRAFT_CONFLICT）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=SUSPEND_HUMAN/REPLAY_FORBIDDEN status=AWAITING_APPROVAL code=TICKET_DRAFT_CONFLICT
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 E｜同签名连喂 12 次 → 第 2 次即被进展闸拦下（结构性禁无限循环）
+     故障位=EVIDENCE_RETRIEVAL 预算=2 注入信号=12 条
+     · EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#1(NodeOutcome.EMPTY@kb.search#q=循环泵振动) -> REPLAY_ALTERNATIVE attempts=1/2 left=1 权重=RECOVERY_LAYER status=- code=RECOVERY_REPLAY_ALTERNATIVE
+       note: 放行改写后重放，决策时剩余额度 1 次（上限 2，本次占用 1 次，出处 NodeContracts.EVIDENCE.maxAttempts）
+     · EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#2(NodeOutcome.EMPTY@kb.search#q=循环泵振动) -> DEGRADE_ANSWER/NO_PROGRESS attempts=2/2 left=0 权重=RECOVERY_LAYER status=ANSWERED code=SUCCESS
+       note: 同签名重复，重放未带来可观测变化（收口 降级回答 → ANSWERED，码 SUCCESS）
+     小结 steps=2 replays=1 循环闸拦停=1 收口=true（exhausted=false） terminal=DEGRADE_ANSWER/NO_PROGRESS status=ANSWERED code=SUCCESS
+     counters: decisions=2 replays=1 stops=1 budgetStops=0 noProgress=1 forbidden=0 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 F｜同位混注两族（检索空 → 工具失败）→ 预算按位共享，首次终止即停（UPSTREAM_TERMINAL 见 [5]）
+     故障位=EVIDENCE_RETRIEVAL 预算=2 注入信号=3 条
+     · EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#1(NodeOutcome.EMPTY@kb.search#a) -> REPLAY_ALTERNATIVE attempts=1/2 left=1 权重=RECOVERY_LAYER status=- code=RECOVERY_REPLAY_ALTERNATIVE
+       note: 放行改写后重放，决策时剩余额度 1 次（上限 2，本次占用 1 次，出处 NodeContracts.EVIDENCE.maxAttempts）
+     · EVIDENCE_RETRIEVAL/TOOL_FAILURE/TRANSIENT#2(ToolOutcome.BACKEND_FAIL@ticket.read#a) -> TERMINATE/BUDGET_EXHAUSTED attempts=2/2 left=0 权重=RECOVERY_LAYER status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+       note: 该位预算 2 次已用尽（出处 NodeContracts.EVIDENCE.maxAttempts）（收口 终止 → ABORTED_BACKEND，码 DATA_SOURCE_UNAVAILABLE）
+     小结 steps=2 replays=1 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/BUDGET_EXHAUSTED status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+     counters: decisions=2 replays=1 stops=1 budgetStops=1 noProgress=0 forbidden=0 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 G｜写副作用位（草稿写入×工具失败×瞬时）→ 无幂等键禁重放，防重复建单
+     故障位=DRAFT_WRITE 预算=1 注入信号=1 条
+     · DRAFT_WRITE/TOOL_FAILURE/TRANSIENT#1(ToolOutcome.BACKEND_FAIL@draft.create) -> TERMINATE/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=RECOVERY_LAYER status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+       note: 写副作用位无幂等键禁重放（防重复建单／重复审计）（收口 终止 → ABORTED_BACKEND，码 DATA_SOURCE_UNAVAILABLE）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/REPLAY_FORBIDDEN status=ABORTED_BACKEND code=DATA_SOURCE_UNAVAILABLE
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 H｜越权（身份或可见域拒绝）→ fail-closed 终止，ACCESS_DENIED
+     故障位=TOOL_QUERY 预算=1 注入信号=1 条
+     · TOOL_QUERY/PRINCIPAL_DENIED/POLICY#1(ToolOutcome.DENIED) -> TERMINATE/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=NO_REPLAY status=ACCESS_DENIED code=APPROVAL_UNAUTHORIZED
+       note: 重试权归禁重放，本层只判收口（收口 终止 → ACCESS_DENIED，码 APPROVAL_UNAUTHORIZED）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/REPLAY_FORBIDDEN status=ACCESS_DENIED code=APPROVAL_UNAUTHORIZED
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 I｜入参缺料（用户可补）→ 转澄清，仍算答出（ANSWERED／SUCCESS）
+     故障位=TOOL_QUERY 预算=1 注入信号=1 条
+     · TOOL_QUERY/INPUT_INSUFFICIENT/USER_INPUT#1(ToolOutcome.INVALID_ARGS) -> CLARIFY_USER/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=NO_REPLAY status=ANSWERED code=SUCCESS
+       note: 重试权归禁重放，本层只判收口（收口 向用户澄清 → ANSWERED，码 SUCCESS）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=CLARIFY_USER/REPLAY_FORBIDDEN status=ANSWERED code=SUCCESS
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+  ── 剧本 J｜配置面故障（工具禁用位）→ 禁重放禁降级，AI_CONFIG_ERROR（与路由层同源）
+     故障位=TOOL_QUERY 预算=1 注入信号=1 条
+     · TOOL_QUERY/TOOL_FAILURE/POLICY#1(ToolOutcome.DISABLED) -> TERMINATE/REPLAY_FORBIDDEN attempts=1/1 left=0 权重=NO_REPLAY status=ABORTED_BACKEND code=AI_CONFIG_ERROR
+       note: 重试权归禁重放，本层只判收口（收口 终止 → ABORTED_BACKEND，码 AI_CONFIG_ERROR）
+     小结 steps=1 replays=0 循环闸拦停=0 收口=true（exhausted=false） terminal=TERMINATE/REPLAY_FORBIDDEN status=ABORTED_BACKEND code=AI_CONFIG_ERROR
+     counters: decisions=1 replays=0 stops=1 budgetStops=0 noProgress=0 forbidden=1 upstream=0 stepLimitStops=0 stepLimit=14 totalBudget=8 closed=1
+────────────────────────────────────────────────────────────────
+[5] 全局步限闸（自造 stepLimit=3 的账本，预算仍取前代契约）
+  第 1 次判定 → REPLAY_ALTERNATIVE status=- | 放行改写后重放，决策时剩余额度 1 次（上限 2，本次占用 1 次，出处 NodeContracts.EVIDENCE.maxAttempts）
+  第 2 次判定 → DEGRADE_ANSWER/BUDGET_EXHAUSTED status=ANSWERED | 该位预算 2 次已用尽（出处 NodeContracts.EVIDENCE.maxAttempts）（收口 降级回答 → ANSWERED，码 SUCCESS）
+  第 3 次判定 → DEGRADE_ANSWER/UPSTREAM_TERMINAL status=ANSWERED | 该位已收口（前代实例已终止或本层已收口），禁再推进（收口 降级回答 → ANSWERED，码 SUCCESS，沿用该位首次收口）
+  第 4 次判定 → DEGRADE_ANSWER/UPSTREAM_TERMINAL status=ANSWERED | 该位已收口（前代实例已终止或本层已收口），禁再推进（收口 降级回答 → ANSWERED，码 SUCCESS，沿用该位首次收口）
+  账本口径：decisions=4 replays=1 stops=3 budgetStops=1 noProgress=0 forbidden=0 upstream=2 stepLimitStops=0 stepLimit=3 totalBudget=8 closed=1
+  步限=3 已触发=true 已收口位=[EVIDENCE_RETRIEVAL]
+    EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#1(NodeOutcome.EMPTY@kb.search#k1) -> REPLAY_ALTERNATIVE attempts=1/2 left=1 status=- code=RECOVERY_REPLAY_ALTERNATIVE
+    EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#2(NodeOutcome.EMPTY@kb.search#k2) -> DEGRADE_ANSWER/BUDGET_EXHAUSTED attempts=2/2 left=0 status=ANSWERED code=RECOVERY_BUDGET_EXHAUSTED
+    EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#3(NodeOutcome.EMPTY@kb.search#k3) -> DEGRADE_ANSWER/UPSTREAM_TERMINAL attempts=3/2 left=0 status=ANSWERED code=RECOVERY_UPSTREAM_TERMINAL
+    EVIDENCE_RETRIEVAL/RETRIEVAL_EMPTY/TRANSIENT#4(NodeOutcome.EMPTY@kb.search#k4) -> DEGRADE_ANSWER/UPSTREAM_TERMINAL attempts=4/2 left=0 status=ANSWERED code=RECOVERY_UPSTREAM_TERMINAL
+────────────────────────────────────────────────────────────────
+[6] 前代结论面覆盖清单（恢复层只翻译，不裁决）
+  —— NodeOutcome（8 值）
+    ACCEPTED              → null（非故障，恢复层不接管）
+    EMPTY                 → 检索为空×瞬时  提示码=无（用表内兜底码）
+    REJECTED_BY_POLICY    → 身份或可见域拒绝×策略拒  提示码=无（用表内兜底码）
+    SUSPENDED             → 业务冲突×策略拒  提示码=无（用表内兜底码）
+    DEGRADED              → null（非故障，恢复层不接管）
+    INPUT_REJECTED        → 事实或入参不足×策略拒  提示码=无（用表内兜底码）
+    NOT_REACHED           → null（非故障，恢复层不接管）
+    BACKEND_UNAVAILABLE   → 工具失败×瞬时  提示码=无（用表内兜底码）
+  —— StageOutcome（8 值）
+    PASSED                → null（非故障，恢复层不接管）
+    REJECTED              → 事实或入参不足×策略拒  提示码=无（用表内兜底码）
+    DEGRADED              → null（非故障，恢复层不接管）
+    EMPTY                 → null（非故障，恢复层不接管）
+    TIMED_OUT             → 模型超时×永久  提示码=无（用表内兜底码）
+    BACKEND_UNAVAILABLE   → 工具失败×瞬时  提示码=无（用表内兜底码）
+    UNVERIFIED            → 业务冲突×永久  提示码=无（用表内兜底码）
+    NOT_REACHED           → null（非故障，恢复层不接管）
+  —— ToolOutcome（7 值）
+    SUCCESS               → null（非故障，恢复层不接管）
+    EMPTY                 → 检索为空×瞬时  提示码=无（用表内兜底码）
+    DENIED                → 身份或可见域拒绝×策略拒  提示码=无（用表内兜底码）
+    TIMEOUT               → 模型超时×永久  提示码=无（用表内兜底码）
+    INVALID_ARGS          → 事实或入参不足×缺料  提示码=无（用表内兜底码）
+    BACKEND_FAIL          → 工具失败×瞬时  提示码=无（用表内兜底码）
+    DISABLED              → 工具失败×策略拒  提示码=无（用表内兜底码）
+  —— ModelErrorCategory（11 值）
+    PARAM_ERROR           → 工具失败×永久  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    AUTH_ERROR            → 工具失败×策略拒  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    MODEL_NOT_FOUND       → 工具失败×永久  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    CONTENT_POLICY_REJECT → 工具失败×策略拒  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    RATE_LIMIT_RECOVERABLE→ 模型超时×瞬时  提示码=无（用表内兜底码）  (前代 isRetryable=true)
+    UPSTREAM_UNAVAILABLE  → 模型超时×瞬时  提示码=无（用表内兜底码）  (前代 isRetryable=true)
+    CONNECT_FAILURE       → 模型超时×瞬时  提示码=无（用表内兜底码）  (前代 isRetryable=true)
+    READ_TIMEOUT          → 模型超时×永久  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    RESPONSE_PARSE_ERROR  → 工具失败×永久  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+    CLIENT_CANCELLED      → null（非故障，恢复层不接管）  (前代 isRetryable=false)
+    UNKNOWN               → 工具失败×永久  提示码=无（用表内兜底码）  (前代 isRetryable=false)
+  —— StateErrorKind（11 值，携带前代提示码）
+    INPUT_INSUFFICIENT    → 事实或入参不足×缺料  提示码=PARAM_INVALID  hintCode=PARAM_INVALID
+    PRINCIPAL_UNTRUSTED   → 身份或可见域拒绝×策略拒  提示码=APPROVAL_UNAUTHORIZED  hintCode=APPROVAL_UNAUTHORIZED
+    SCOPE_NOT_DERIVED     → 身份或可见域拒绝×策略拒  提示码=APPROVAL_UNAUTHORIZED  hintCode=APPROVAL_UNAUTHORIZED
+    EVIDENCE_SOURCE_DOWN  → 工具失败×瞬时  提示码=DATA_SOURCE_UNAVAILABLE  hintCode=DATA_SOURCE_UNAVAILABLE
+    DRAFT_WRITE_FAILED    → 工具失败×永久  提示码=DATA_SOURCE_UNAVAILABLE  hintCode=DATA_SOURCE_UNAVAILABLE
+    DRAFT_NOT_FOUND       → 业务冲突×永久  提示码=TICKET_DRAFT_NOT_FOUND  hintCode=TICKET_DRAFT_NOT_FOUND
+    APPROVAL_CONFLICT     → 业务冲突×策略拒  提示码=TICKET_DRAFT_CONFLICT  hintCode=TICKET_DRAFT_CONFLICT
+    APPROVAL_EXPIRED      → 业务冲突×永久  提示码=TICKET_DRAFT_EXPIRED  hintCode=TICKET_DRAFT_EXPIRED
+    APPROVAL_AUDIT_FAILED → 工具失败×永久  提示码=APPROVAL_AUDIT_UNAVAILABLE  hintCode=APPROVAL_AUDIT_UNAVAILABLE
+    MODEL_UNAVAILABLE     → 模型超时×瞬时  提示码=AI_UNAVAILABLE  hintCode=AI_UNAVAILABLE
+    SYSTEM_FAILURE        → 工具失败×永久  提示码=SYSTEM_ERROR  hintCode=SYSTEM_ERROR
+  —— RouteOutcome（6 值）
+    DISPATCHED            → null（非故障，恢复层不接管）
+    CLARIFY_REQUIRED      → 业务冲突×缺料  提示码=无（用表内兜底码）
+    DENIED_UNAUTHORIZED   → 身份或可见域拒绝×策略拒  提示码=无（用表内兜底码）
+    DENIED_OUT_OF_SCOPE   → 业务冲突×策略拒  提示码=无（用表内兜底码）
+    BLOCKED_UNBOUND       → 工具失败×策略拒  提示码=无（用表内兜底码）
+    BLOCKED_CHAIN_PRECONDITION→ null（非故障，恢复层不接管）
+  —— ChainVerdict（19 值）
+    ANSWERED              → null（非故障，恢复层不接管）
+    NO_EVIDENCE           → 检索为空×瞬时  提示码=无（用表内兜底码）
+    NEEDS_CLARIFICATION   → null（非故障，恢复层不接管）
+    OUT_OF_SCOPE          → null（非故障，恢复层不接管）
+    HANDOFF_WORKFLOW      → null（非故障，恢复层不接管）
+    HANDOFF_TOOL          → null（非故障，恢复层不接管）
+    INPUT_REJECTED        → 事实或入参不足×策略拒  提示码=无（用表内兜底码）
+    PRINCIPAL_UNTRUSTED   → 身份或可见域拒绝×策略拒  提示码=无（用表内兜底码）
+    CONFIG_MISSING        → 工具失败×策略拒  提示码=无（用表内兜底码）
+    SCOPE_DENIED          → 身份或可见域拒绝×策略拒  提示码=无（用表内兜底码）
+    PORT_FAILURE          → 工具失败×瞬时  提示码=无（用表内兜底码）
+    MODEL_UNCONFIGURED    → 工具失败×策略拒  提示码=无（用表内兜底码）
+    RETRIEVAL_UNAVAILABLE → 工具失败×瞬时  提示码=无（用表内兜底码）
+    ANSWER_TIMEOUT        → 模型超时×永久  提示码=无（用表内兜底码）
+    ANSWER_UNAVAILABLE    → null（非故障，恢复层不接管）
+    ANSWER_EMPTY          → null（非故障，恢复层不接管）
+    EVIDENCE_REVOKED      → null（非故障，恢复层不接管）
+    ANSWER_FABRICATED_URL → null（非故障，恢复层不接管）
+    ANSWER_UNVERIFIED     → null（非故障，恢复层不接管）
+────────────────────────────────────────────────────────────────
+[7] 恢复策略表全文（当日交付物·恢复策略，24 行＝6 族 × 4 性质）
+  | 故障族 | 性质 | 有预算时 | 无预算时 | 重试权 | 收口状态 | 结果码 | 理由 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 检索为空 RETRIEVAL_EMPTY | 瞬时 TRANSIENT | REPLAY_ALTERNATIVE | DEGRADE_ANSWER | RECOVERY_LAYER | ANSWERED | SUCCESS | 空不等于失败：改写检索词再试一次；仍空按 ChainVerdict.NO_EVIDENCE 出受限定回答 |
+  | 检索为空 RETRIEVAL_EMPTY | 永久 PERMANENT | —（永不重放） | DEGRADE_ANSWER | NO_REPLAY | ANSWERED | SUCCESS | 检索面自证无果（如索引空库），再打库只是空转 |
+  | 检索为空 RETRIEVAL_EMPTY | 策略拒 POLICY | —（永不重放） | CLARIFY_USER | NO_REPLAY | ANSWERED | SUCCESS | 越权造成的空不得暴露对象存在性，转澄清而非宣告不存在 |
+  | 检索为空 RETRIEVAL_EMPTY | 缺料 USER_INPUT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ANSWERED | SUCCESS | 缺关键词造成的空应向用户补事实，系统猜词属自造入参 |
+  | 工具失败 TOOL_FAILURE | 瞬时 TRANSIENT | REPLAY_SAME | TERMINATE | RECOVERY_LAYER | ABORTED_BACKEND | DATA_SOURCE_UNAVAILABLE | 幂等读位允许原位重放一次；写位与无键情形由账本降级为禁重放 |
+  | 工具失败 TOOL_FAILURE | 永久 PERMANENT | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_BACKEND | DATA_SOURCE_UNAVAILABLE | 永久故障重放必同果，只消耗连接与线程 |
+  | 工具失败 TOOL_FAILURE | 策略拒 POLICY | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_BACKEND | AI_CONFIG_ERROR | 禁用位／未接线属配置面，与路由层 BLOCKED_UNBOUND 同源，禁降级问答面凑答案 |
+  | 工具失败 TOOL_FAILURE | 缺料 USER_INPUT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ABORTED_INPUT | PARAM_INVALID | 工具入参形状不足，补参才有意义 |
+  | 模型超时 MODEL_TIMEOUT | 瞬时 TRANSIENT | —（永不重放） | TERMINATE | RESILIENCE_LAYER | ABORTED_BACKEND | AI_UNAVAILABLE | ModelResilienceSupport 内已按 maxAttempts 重试，本层再数即变成 2×2 |
+  | 模型超时 MODEL_TIMEOUT | 永久 PERMANENT | —（永不重放） | TERMINATE | RESILIENCE_LAYER | ABORTED_BACKEND | AI_UNAVAILABLE | 总时限 totalDeadline 由韧性层守，本层不叠加第二套时限 |
+  | 模型超时 MODEL_TIMEOUT | 策略拒 POLICY | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_BACKEND | AI_CONFIG_ERROR | 模型侧策略或配置拒，不改配置的重试必同果 |
+  | 模型超时 MODEL_TIMEOUT | 缺料 USER_INPUT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ABORTED_INPUT | PARAM_INVALID | 超时叠加事实不足时先补事实，避免长 Prompt 反复打模型 |
+  | 业务冲突 BUSINESS_CONFLICT | 瞬时 TRANSIENT | —（永不重放） | SUSPEND_HUMAN | NO_REPLAY | AWAITING_APPROVAL | TICKET_DRAFT_CONFLICT | 冲突不自愈于重放，转人工裁决 |
+  | 业务冲突 BUSINESS_CONFLICT | 永久 PERMANENT | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_BACKEND | TICKET_DRAFT_CONFLICT | 草稿终态不可逆（D65 H28/H34），重放等于伪造历史 |
+  | 业务冲突 BUSINESS_CONFLICT | 策略拒 POLICY | —（永不重放） | SUSPEND_HUMAN | NO_REPLAY | AWAITING_APPROVAL | TICKET_DRAFT_CONFLICT | 重复裁决按冲突处理而非重新裁决，与前代审批位口径一致 |
+  | 业务冲突 BUSINESS_CONFLICT | 缺料 USER_INPUT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ANSWERED | SUCCESS | 多分支同现属把握不足，澄清优于猜测（D67 W-4 维持） |
+  | 身份或可见域拒绝 PRINCIPAL_DENIED | 瞬时 TRANSIENT | —（永不重放） | TERMINATE | NO_REPLAY | ACCESS_DENIED | APPROVAL_UNAUTHORIZED | 身份问题不因重放自愈，且拒绝必须先于任何取数 |
+  | 身份或可见域拒绝 PRINCIPAL_DENIED | 永久 PERMANENT | —（永不重放） | TERMINATE | NO_REPLAY | ACCESS_DENIED | APPROVAL_UNAUTHORIZED | 同上：拒绝位属安全面，重复只增加审计噪声 |
+  | 身份或可见域拒绝 PRINCIPAL_DENIED | 策略拒 POLICY | —（永不重放） | TERMINATE | NO_REPLAY | ACCESS_DENIED | APPROVAL_UNAUTHORIZED | 可见域错主属同源性校验失败，重放不改域必同果 |
+  | 身份或可见域拒绝 PRINCIPAL_DENIED | 缺料 USER_INPUT | —（永不重放） | TERMINATE | NO_REPLAY | ACCESS_DENIED | APPROVAL_UNAUTHORIZED | 缺可信身份不向用户索取凭证——身份只能由服务端产出 |
+  | 事实或入参不足 INPUT_INSUFFICIENT | 瞬时 TRANSIENT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ANSWERED | SUCCESS | 事实不足只能由用户补，系统自造入参属越权 |
+  | 事实或入参不足 INPUT_INSUFFICIENT | 永久 PERMANENT | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_INPUT | PARAM_INVALID | 入参违规属形状错误，不改形状的重试必同果 |
+  | 事实或入参不足 INPUT_INSUFFICIENT | 策略拒 POLICY | —（永不重放） | TERMINATE | NO_REPLAY | ABORTED_INPUT | PARAM_INVALID | 安全面拒绝属预期结论，进审计计数而非故障告警 |
+  | 事实或入参不足 INPUT_INSUFFICIENT | 缺料 USER_INPUT | —（永不重放） | CLARIFY_USER | NO_REPLAY | ANSWERED | SUCCESS | 澄清取回缺失事实，与 ChainVerdict.NEEDS_CLARIFICATION 同构 |
+────────────────────────────────────────────────────────────────
+[8] 故障位规格表（预算出处与前代契约对齐）
+  | 故障位 | 中文 | 挂载节点 | 写副作用 | 预算 | 出处 |
+  | --- | --- | --- | --- | --- | --- |
+  | EVIDENCE_RETRIEVAL | 证据检索 | EVIDENCE | 否 | 2 | NodeContracts.EVIDENCE.maxAttempts |
+  | CLASSIFICATION | 问题分类 | CLASSIFY | 否 | 1 | NodeContracts.CLASSIFY.maxAttempts |
+  | INPUT_VALIDATION | 入参校验 | AUTHZ | 否 | 1 | StageContract.INPUT_VALIDATE.maxAttempts(恒 1) |
+  | ANSWER_GENERATION | 答案生成 | RESOLVE | 否 | 1 | StageContract.ANSWER_GENERATE.maxAttempts(恒 1) |
+  | TOOL_QUERY | 结构化查询 | EVIDENCE | 否 | 1 | StageContract.RAG_RETRIEVE.maxAttempts(恒 1) |
+  | DRAFT_WRITE | 草稿写入 | RESOLVE | 是（禁无键重放） | 1 | NodeContracts.RESOLVE.maxAttempts |
+  | HUMAN_APPROVAL | 人工裁决 | APPROVAL | 是（禁无键重放） | 1 | NodeContracts.APPROVAL.maxAttempts |
+────────────────────────────────────────────────────────────────
+[9] 判定出口统计（表内动作分布，运行时现算）
+  REPLAY_SAME          收口行=0 重放行=1 | 占预算=true 终止=false 需人工=false 需用户=false
+  REPLAY_ALTERNATIVE   收口行=0 重放行=1 | 占预算=true 终止=false 需人工=false 需用户=false
+  DEGRADE_ANSWER       收口行=2 重放行=0 | 占预算=false 终止=true 需人工=false 需用户=false
+  CLARIFY_USER         收口行=7 重放行=0 | 占预算=false 终止=true 需人工=false 需用户=true
+  SUSPEND_HUMAN        收口行=2 重放行=0 | 占预算=false 终止=true 需人工=true 需用户=false
+  TERMINATE            收口行=13 重放行=0 | 占预算=false 终止=true 需人工=false 需用户=false
+  终止原因 BUDGET_EXHAUSTED     重试预算耗尽 | 循环闸=false | 码=RECOVERY_BUDGET_EXHAUSTED
+  终止原因 NO_PROGRESS          无进展（同签名重复） | 循环闸=true | 码=RECOVERY_NO_PROGRESS
+  终止原因 REPLAY_FORBIDDEN     策略禁重放 | 循环闸=false | 码=RECOVERY_REPLAY_FORBIDDEN
+  终止原因 STEP_LIMIT           全局步限护栏 | 循环闸=true | 码=RECOVERY_STEP_LIMIT
+  终止原因 UPSTREAM_TERMINAL    上游已终态 | 循环闸=false | 码=RECOVERY_UPSTREAM_TERMINAL
+────────────────────────────────────────────────────────────────
+[10] 故障分支图（当日交付物·Mermaid graph TD，可直接渲染）
+```mermaid
+graph TD
+  N_AUTHZ["鉴权"]
+  N_CLASSIFY["问题分类"]
+  N_EVIDENCE["证据检索"]
+  N_RISK["风险判断"]
+  N_RESOLVE["回答/工单草稿"]
+  N_APPROVAL["审批"]
+  N_AUTHZ --> N_CLASSIFY
+  N_CLASSIFY --> N_EVIDENCE
+  N_EVIDENCE --> N_RISK
+  N_RISK --> N_RESOLVE
+  N_RESOLVE --> N_APPROVAL
+  H_BRANCH["故障族×性质 判定层（24 行，对全部故障位开放）"]
+  P_EVIDENCE_RETRIEVAL["故障位：证据检索（预算 2，无写副作用）"]
+  N_EVIDENCE --> P_EVIDENCE_RETRIEVAL
+  P_EVIDENCE_RETRIEVAL --> H_BRANCH
+  P_CLASSIFICATION["故障位：问题分类（预算 1，无写副作用）"]
+  N_CLASSIFY --> P_CLASSIFICATION
+  P_CLASSIFICATION --> H_BRANCH
+  P_INPUT_VALIDATION["故障位：入参校验（预算 1，无写副作用）"]
+  N_AUTHZ --> P_INPUT_VALIDATION
+  P_INPUT_VALIDATION --> H_BRANCH
+  P_ANSWER_GENERATION["故障位：答案生成（预算 1，无写副作用）"]
+  N_RESOLVE --> P_ANSWER_GENERATION
+  P_ANSWER_GENERATION --> H_BRANCH
+  P_TOOL_QUERY["故障位：结构化查询（预算 1，无写副作用）"]
+  N_EVIDENCE --> P_TOOL_QUERY
+  P_TOOL_QUERY --> H_BRANCH
+  P_DRAFT_WRITE["故障位：草稿写入（预算 1，写副作用禁无键重放）"]
+  N_RESOLVE --> P_DRAFT_WRITE
+  P_DRAFT_WRITE --> H_BRANCH
+  P_HUMAN_APPROVAL["故障位：人工裁决（预算 1，写副作用禁无键重放）"]
+  N_APPROVAL --> P_HUMAN_APPROVAL
+  P_HUMAN_APPROVAL --> H_BRANCH
+  H_BRANCH --> F_RETRIEVAL_EMPTY_TRANSIENT
+  H_BRANCH --> F_RETRIEVAL_EMPTY_PERMANENT
+  H_BRANCH --> F_RETRIEVAL_EMPTY_POLICY
+  H_BRANCH --> F_RETRIEVAL_EMPTY_USER_INPUT
+  H_BRANCH --> F_TOOL_FAILURE_TRANSIENT
+  H_BRANCH --> F_TOOL_FAILURE_PERMANENT
+  H_BRANCH --> F_TOOL_FAILURE_POLICY
+  H_BRANCH --> F_TOOL_FAILURE_USER_INPUT
+  H_BRANCH --> F_MODEL_TIMEOUT_TRANSIENT
+  H_BRANCH --> F_MODEL_TIMEOUT_PERMANENT
+  H_BRANCH --> F_MODEL_TIMEOUT_POLICY
+  H_BRANCH --> F_MODEL_TIMEOUT_USER_INPUT
+  H_BRANCH --> F_BUSINESS_CONFLICT_TRANSIENT
+  H_BRANCH --> F_BUSINESS_CONFLICT_PERMANENT
+  H_BRANCH --> F_BUSINESS_CONFLICT_POLICY
+  H_BRANCH --> F_BUSINESS_CONFLICT_USER_INPUT
+  H_BRANCH --> F_PRINCIPAL_DENIED_TRANSIENT
+  H_BRANCH --> F_PRINCIPAL_DENIED_PERMANENT
+  H_BRANCH --> F_PRINCIPAL_DENIED_POLICY
+  H_BRANCH --> F_PRINCIPAL_DENIED_USER_INPUT
+  H_BRANCH --> F_INPUT_INSUFFICIENT_TRANSIENT
+  H_BRANCH --> F_INPUT_INSUFFICIENT_PERMANENT
+  H_BRANCH --> F_INPUT_INSUFFICIENT_POLICY
+  H_BRANCH --> F_INPUT_INSUFFICIENT_USER_INPUT
+  F_RETRIEVAL_EMPTY_TRANSIENT["检索为空·瞬时"]
+  A_DEGRADE_ANSWER["降级回答"]
+  S_ANSWERED["ANSWERED"]
+  A_REPLAY_ALTERNATIVE["改写后重放（预算-1）"]
+  F_RETRIEVAL_EMPTY_PERMANENT["检索为空·永久"]
+  F_RETRIEVAL_EMPTY_POLICY["检索为空·策略拒"]
+  A_CLARIFY_USER["向用户澄清"]
+  F_RETRIEVAL_EMPTY_USER_INPUT["检索为空·缺料"]
+  F_TOOL_FAILURE_TRANSIENT["工具失败·瞬时"]
+  A_TERMINATE["终止"]
+  S_ABORTED_BACKEND["ABORTED_BACKEND"]
+  A_REPLAY_SAME["原位重放（预算-1）"]
+  F_TOOL_FAILURE_PERMANENT["工具失败·永久"]
+  F_TOOL_FAILURE_POLICY["工具失败·策略拒"]
+  F_TOOL_FAILURE_USER_INPUT["工具失败·缺料"]
+  S_ABORTED_INPUT["ABORTED_INPUT"]
+  F_MODEL_TIMEOUT_TRANSIENT["模型超时·瞬时"]
+  F_MODEL_TIMEOUT_PERMANENT["模型超时·永久"]
+  F_MODEL_TIMEOUT_POLICY["模型超时·策略拒"]
+  F_MODEL_TIMEOUT_USER_INPUT["模型超时·缺料"]
+  F_BUSINESS_CONFLICT_TRANSIENT["业务冲突·瞬时"]
+  A_SUSPEND_HUMAN["挂起待人工"]
+  S_AWAITING_APPROVAL["AWAITING_APPROVAL"]
+  F_BUSINESS_CONFLICT_PERMANENT["业务冲突·永久"]
+  F_BUSINESS_CONFLICT_POLICY["业务冲突·策略拒"]
+  F_BUSINESS_CONFLICT_USER_INPUT["业务冲突·缺料"]
+  F_PRINCIPAL_DENIED_TRANSIENT["身份或可见域拒绝·瞬时"]
+  S_ACCESS_DENIED["ACCESS_DENIED"]
+  F_PRINCIPAL_DENIED_PERMANENT["身份或可见域拒绝·永久"]
+  F_PRINCIPAL_DENIED_POLICY["身份或可见域拒绝·策略拒"]
+  F_PRINCIPAL_DENIED_USER_INPUT["身份或可见域拒绝·缺料"]
+  F_INPUT_INSUFFICIENT_TRANSIENT["事实或入参不足·瞬时"]
+  F_INPUT_INSUFFICIENT_PERMANENT["事实或入参不足·永久"]
+  F_INPUT_INSUFFICIENT_POLICY["事实或入参不足·策略拒"]
+  F_INPUT_INSUFFICIENT_USER_INPUT["事实或入参不足·缺料"]
+  F_RETRIEVAL_EMPTY_TRANSIENT -->|本层可重放| A_DEGRADE_ANSWER
+  A_DEGRADE_ANSWER --> S_ANSWERED
+  F_RETRIEVAL_EMPTY_TRANSIENT -->|有预算| A_REPLAY_ALTERNATIVE
+  A_REPLAY_ALTERNATIVE -->|重放后再失败| F_RETRIEVAL_EMPTY_TRANSIENT
+  F_RETRIEVAL_EMPTY_PERMANENT -->|禁重放| A_DEGRADE_ANSWER
+  A_DEGRADE_ANSWER --> S_ANSWERED
+  F_RETRIEVAL_EMPTY_POLICY -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ANSWERED
+  F_RETRIEVAL_EMPTY_USER_INPUT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ANSWERED
+  F_TOOL_FAILURE_TRANSIENT -->|本层可重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_TOOL_FAILURE_TRANSIENT -->|有预算| A_REPLAY_SAME
+  A_REPLAY_SAME -->|重放后再失败| F_TOOL_FAILURE_TRANSIENT
+  F_TOOL_FAILURE_PERMANENT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_TOOL_FAILURE_POLICY -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_TOOL_FAILURE_USER_INPUT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ABORTED_INPUT
+  F_MODEL_TIMEOUT_TRANSIENT -->|韧性层独占| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_MODEL_TIMEOUT_PERMANENT -->|韧性层独占| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_MODEL_TIMEOUT_POLICY -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_MODEL_TIMEOUT_USER_INPUT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ABORTED_INPUT
+  F_BUSINESS_CONFLICT_TRANSIENT -->|禁重放| A_SUSPEND_HUMAN
+  A_SUSPEND_HUMAN --> S_AWAITING_APPROVAL
+  F_BUSINESS_CONFLICT_PERMANENT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_BACKEND
+  F_BUSINESS_CONFLICT_POLICY -->|禁重放| A_SUSPEND_HUMAN
+  A_SUSPEND_HUMAN --> S_AWAITING_APPROVAL
+  F_BUSINESS_CONFLICT_USER_INPUT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ANSWERED
+  F_PRINCIPAL_DENIED_TRANSIENT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ACCESS_DENIED
+  F_PRINCIPAL_DENIED_PERMANENT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ACCESS_DENIED
+  F_PRINCIPAL_DENIED_POLICY -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ACCESS_DENIED
+  F_PRINCIPAL_DENIED_USER_INPUT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ACCESS_DENIED
+  F_INPUT_INSUFFICIENT_TRANSIENT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ANSWERED
+  F_INPUT_INSUFFICIENT_PERMANENT -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_INPUT
+  F_INPUT_INSUFFICIENT_POLICY -->|禁重放| A_TERMINATE
+  A_TERMINATE --> S_ABORTED_INPUT
+  F_INPUT_INSUFFICIENT_USER_INPUT -->|禁重放| A_CLARIFY_USER
+  A_CLARIFY_USER --> S_ANSWERED
+```
