@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d68/tools/create_ticket_draft.schema.json",
+  "title": "create_ticket_draft",
+  "type": "object",
+  "properties": {
+    "faultCode": {
+      "type": "string",
+      "description": "设备故障码；缺省归一为 NA（空值折叠后仍参与幂等键三段）",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "deviceModel": {
+      "type": "string",
+      "description": "设备型号，可空",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "symptomSummary": {
+      "type": "string",
+      "description": "症状摘要；服务端校验位 500 字符，禁静默截断",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "ticketCategory": {
+      "type": "string",
+      "description": "工单类别（封闭值取 TicketCategory，未列值执行体归 UNKNOWN）",
+      "enum": ["ELECTRICAL", "MECHANICAL", "COOLING", "CONTROL", "SENSOR", "SAFETY", "UNKNOWN"],
+      "default": "UNKNOWN"
+    },
+    "requestKey": {
+      "type": "string",
+      "description": "调用方自持幂等键（去重最高优先级，覆盖派生业务键）",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    { "required": ["faultCode"] },
+    { "required": ["symptomSummary"] },
+    { "required": ["deviceModel"] }
+  ]
+}

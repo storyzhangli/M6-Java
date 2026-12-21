@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d45/tools/search_fault_manual.schema.json",
+  "title": "search_fault_manual inputSchema",
+  "description": "T2 R1 只读，唯一 AVAILABLE 数据源（knowledge/equipment-fault-corpus.json 实测 3 文档 8 chunk + d45_vector_store RAG 检索链路）。检索范围仍受 PermissionScope 过滤（chunk 级 tenant/dept/device 代数，第四消费点）。禁身份字段（H2）。topK 服务端封顶 5（LLM06）。",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "故障现象检索语句（自然语言）",
+      "minLength": 2,
+      "maxLength": 200
+    },
+    "topK": {
+      "type": "integer",
+      "description": "返回条数，服务端 min(topK,5) 封顶",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "documentId": {
+      "type": "string",
+      "description": "限定手册文档（实测 corpus 全集枚举，documentId 同 D37 冻结 ID 体系）",
+      "enum": ["DOC-CNC-COOLING-001", "DOC-SERVO-TROUBLE-002", "DOC-WORKORDER-SPEC-003"]
+    },
+    "faultCode": {
+      "type": "string",
+      "description": "故障码定向（文本匹配谓词；corpus chunk 无结构化 faultCode 列，故为检索词而非等值过滤）",
+      "pattern": "^[A-Z0-9._-]{1,64}$"
+    }
+  },
+  "required": ["query"],
+  "additionalProperties": false
+}

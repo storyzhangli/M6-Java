@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.ai.m6.qw</groupId>
+        <artifactId>D68</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>D68_AW_FBRAT</artifactId>
+    <description> 失败分支、重试与终止: Failed branches, retries, and terminations; we 3.8 Flash</description>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!--阿里百炼 Embedding SKD =============================== -->
+        <!--阿里云百炼 向量模式-->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>dashscope-sdk-java</artifactId>
+            <version>${dashscope.sdk.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.openai</groupId>
+            <artifactId>openai-java</artifactId>
+            <version>${openai.java.version}</version>
+            <scope>compile</scope>
+        </dependency>
+        <!--阿里百炼 Embedding SKD =============================== -->
+
+        <!--mybatis plus extension-->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-generator</artifactId>
+        </dependency>
+        <!-- 模板引擎，二选一：Velocity(传统) / Freemarker -->
+        <dependency>
+            <groupId>org.apache.velocity</groupId>
+            <artifactId>velocity-engine-core</artifactId>
+            <version>2.3</version>
+        </dependency>
+        <!--分页插件扩展-->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+        </dependency>
+        <!-- ========== SpringBoot3 专用MP starter ========== -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+
+        <!--密文存储方案-->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <version>8.0.33</version>
+        </dependency>
+
+        <!-- Servlet Web 栈：锚定 Tomcat + Spring MVC，确保不被切换到 WebFlux 反应式容器 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Bean Validation：支撑 @NotBlank / @Size 等请求参数校验（Boot 3 Web 栈需单独引入） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!--
+            AOP：D13 新增，提供 spring-aop + AspectJ Weaver，支撑 @Aspect 切面记录
+            Controller 方法入参/返回/耗时/异常。版本由 spring-boot-starter-parent 统一管理，不写 <version>。
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+        <!--
+            H79/D147/D159：本地 MCP Server 最小实现——MCP Java SDK 直连（Stdio 传输，零网络端口）。
+            刻意不带 <version>，版本由父 pom dependencyManagement 的 mcp-sdk.version=0.18.3 统一治理；
+            只引 mcp-core + mcp-json-jackson2 两件：前者是协议/Server/Client 内核，
+            后者经 META-INF/services 注册 McpJsonMapper 与 JsonSchemaValidator 的 Jackson 实现
+            （注意其内 json.jackson 与 json.jackson2 双轨包并存，ServiceLoader 只认 jackson2 —— D148，
+              故本代一律走 McpJsonDefaults 唯一入口，禁直接 new 具体实现类）；
+            不引入 spring-ai-starter-mcp-* / spring-ai-mcp：本代早期曾以「离线仓 0/14、resolve exit=1」为由禁引，
+                该断言已被 R02 联网实测推翻（两件 starter 与 spring-ai-mcp 均可得，且由 spring-ai-bom 管理）。
+                现仍不引入，理由改列：① server-common 的 8 个 AutoConfiguration 全部 matchIfMissing=true
+                （javap -v 实测），引入即夺走装配面，违反本代键位分界承诺；② 依赖闭包扩容——
+                dependency:list 尺实测唯一 GAV 由 256 增至 265（净新增 9 件），见根 pom 同段注释；
+                ③ 本轮零版本漂移证据（build-classpath 尺 257 条 / 27927 字符）将不再成立。
+            禁新增 jakarta.servlet-api（Stdio 路线不需要，且本地无 6.1.0 —— D154）。
+        -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson2</artifactId>
+        </dependency>
+
+        <!--
+        新增 ai处理多类型文本的依赖
+        -->
+        <!-- Markdown -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-markdown-document-reader</artifactId>
+        </dependency>
+        <!-- PDF -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-pdf-document-reader</artifactId>
+        </dependency>
+        <!-- HTML / Jsoup -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-jsoup-document-reader</artifactId>
+        </dependency>
+        <!-- 多格式 / Tika -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-tika-document-reader</artifactId>
+        </dependency>
+
+        <!--
+            Spring AI DeepSeek 专用 Starter（D01 核心）：
+            - 版本由父 POM import 的 spring-ai-bom:1.1.8 统一管理，此处不写 <version>；
+            - 自动装配 DeepSeekChatModel（实现 ChatModel），读取 spring.ai.deepseek.* 属性；
+            - 仅引入 DeepSeek，不引入 OpenAI 等其它模型 starter。
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-deepseek</artifactId>
+        </dependency>
+
+        <!--
+            新增：Spring AI 官方 pgvector 向量存储（含自动装配，版本由 spring-ai-bom:1.1.8 管理）。
+            本应用不使用其默认（基于主 MySQL JdbcTemplate）的自动装配，而是手动构造 PgVectorStore，
+            靠 @ConditionalOnMissingBean 让自动装配回退；该 starter 同时传递引入 com.pgvector:pgvector。
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+        </dependency>
+
+        <!--
+            新增：PostgreSQL JDBC 驱动（版本由 spring-boot-starter-parent 管理为 42.7.11）。
+            虽被 pgvector starter 传递引入，但应用直接持有 PG 数据源，显式声明更清晰。
+        -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+
+        <!-- Lombok：与既有统一返回体/DTO 风格保持一致，optional 不向下游传递 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+
+        <!-- 测试：含 JUnit 5、Mockito、AssertJ、Spring Test、MockMvc -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                解析依赖 JAR 路径：
+                properties goal 默认绑定 initialize 阶段，为解析到的依赖建立
+                "groupId:artifactId:type" 形式的属性（如 org.mockito:mockito-core:jar）。
+                版本由父 POM（spring-boot-starter-parent）pluginManagement 统一管理，此处不写版本。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>resolve-dependency-paths</id>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
+                测试运行时激活 test profile，并显式挂载与测试依赖同版本的 mockito-core 作为 Java Agent：
+                - 解决 Java 21+ 下 Mockito Inline Mock Maker 自附加（self-attach）产生的动态 Agent 警告；
+                - ${org.mockito:mockito-core:jar} 由 maven-dependency-plugin 的 properties goal 暴露，
+                  指向本次实际解析的 mockito-core 5.17.0 JAR，不另行指定版本；
+                - 不使用 -XX:+EnableDynamicAgentLoading 等仅隐藏警告的参数；
+                - 保留 systemPropertyVariables；当前无其他 argLine 参数，故直接追加，不覆盖。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-javaagent:${org.mockito:mockito-core:jar} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</argLine>
+                    <systemPropertyVariables>
+                        <spring.profiles.active>test</spring.profiles.active>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
