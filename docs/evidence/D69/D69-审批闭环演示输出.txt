@@ -1,0 +1,321 @@
+==== D69 人工审批与暂停恢复 · 运行表现场 ====
+包名: com.zl.d69.approval.flow | 时钟: 注入 T0=1780000000 | 本代零 System.currentTimeMillis 与 Instant.now（由 G-02 守卫）
+
+
+────────────────────────────────────────────────────────
+[1] 词表与容量位（现算）
+chainStatuses=9|events=8|tableRows=14|edgeCountConst=14|approvalEdges=5|outcomes=11|reasons=11|inheritedReasons=6|generationReasons=5|auditColumns=14|ddlColumns=13|auditActions=5|trailCapacity=256|ledgerCapacity=256|suspensionStates=5
+ApprovalFlowOutcome 值数 = 11 | effective 值数 = 3
+ApprovalFlowReason 值数 = 11（继承 6 + 本代 5）
+审计动作词表 = [SUSPEND, APPROVE, REJECT, RESUME, FOLLOW_UP]
+账容量/在册上限/单轮预算 = 256/256/4
+挂起生命周期态数 = 5
+链态数=9 事件数=8 迁移边数=14
+
+────────────────────────────────────────────────────────
+[2] 图与表同源自检（ApprovalFlowDiagram.selfCheck）
+issues = 0（空＝图与表无分叉）
+
+────────────────────────────────────────────────────────
+[3] 审批节点迁移表（起点＝AWAITING_APPROVAL，全列现读 TransitionTable）
+from|event|eventLabel|to|allowedSteps|allowedOutcomes|nullStep|nullOutcome|requiresError|requiresDraft|auditAction|flowOutcome
+AWAITING_APPROVAL|GRANT|裁决准许|APPROVED|1|1|false|false|false|true|APPROVE|RESUMED_APPROVED
+AWAITING_APPROVAL|REFUSE|裁决驳回|REJECTED_BY_APPROVER|1|1|false|false|false|true|REJECT|CLOSED_REJECTED
+AWAITING_APPROVAL|ABORT_BACKEND|后端中止|ABORTED_BACKEND|1|1|false|false|true|false|RESUME|ADVANCE_FAILED
+
+
+────────────────────────────────────────────────────────
+[3b] 结论映射表（事件 → 操作结论 → 对外码）
+outcome|label|resultCode|codeValue|effective
+SUSPENDED|挂起登记生效|SUCCESS|200|true
+ALREADY_SUSPENDED|挂起已存在（幂等复用）|SUCCESS|200|false
+SUSPEND_REJECTED_STATE|挂起前提不成立|TICKET_DRAFT_CONFLICT|4090|false
+RESUMED_APPROVED|批准并已继续推进|SUCCESS|200|true
+CLOSED_REJECTED|驳回并已结束（理由已保留）|SUCCESS|200|true
+DUPLICATE_DECISION|重复裁决被拒|TICKET_DRAFT_CONFLICT|4090|false
+UNAUTHORIZED|无权限裁决|APPROVAL_UNAUTHORIZED|4031|false
+EXPIRED|裁决时限已过|TICKET_DRAFT_EXPIRED|4091|false
+NOT_SUSPENDED|无此挂起登记|TICKET_DRAFT_NOT_FOUND|4040|false
+NOTHING_TO_RESUME|无待恢复事项|SUCCESS|200|false
+ADVANCE_FAILED|裁决已生效但推进未闭合|SYSTEM_ERROR|5000|false
+
+
+────────────────────────────────────────────────────────
+[4] 审批节点状态流图（graph TD，边全读迁移表）
+graph TD
+  N_AWAITING_APPROVAL["AWAITING_APPROVAL (awaiting human)"]
+  N_CREATED["CREATED"]
+  N_IN_PROGRESS["IN_PROGRESS"]
+  N_APPROVED["APPROVED (terminal)"]
+  N_REJECTED_BY_APPROVER["REJECTED_BY_APPROVER (terminal)"]
+  N_ABORTED_BACKEND["ABORTED_BACKEND (terminal)"]
+  N_CREATED -->|"SUSPEND / SUSPEND"| N_AWAITING_APPROVAL
+  N_IN_PROGRESS -->|"SUSPEND / SUSPEND"| N_AWAITING_APPROVAL
+  N_AWAITING_APPROVAL -->|"GRANT / APPROVE"| N_APPROVED
+  N_AWAITING_APPROVAL -->|"REFUSE / REJECT"| N_REJECTED_BY_APPROVER
+  N_AWAITING_APPROVAL -->|"ABORT_BACKEND / RESUME"| N_ABORTED_BACKEND
+
+
+────────────────────────────────────────────────────────
+[4b] 全链迁移图（14 边）
+graph TD
+  N0["CREATED"]
+  N1["IN_PROGRESS"]
+  N2["AWAITING_APPROVAL (awaiting human)"]
+  N3["ANSWERED (terminal)"]
+  N4["APPROVED (terminal)"]
+  N5["REJECTED_BY_APPROVER (terminal)"]
+  N6["ACCESS_DENIED (terminal)"]
+  N7["ABORTED_INPUT (terminal)"]
+  N8["ABORTED_BACKEND (terminal)"]
+  N0 -->|BEGIN| N1
+  N0 -->|ANSWER| N3
+  N0 -->|SUSPEND| N2
+  N0 -->|DENY| N6
+  N0 -->|ABORT_INPUT| N7
+  N0 -->|ABORT_BACKEND| N8
+  N1 -->|ANSWER| N3
+  N1 -->|SUSPEND| N2
+  N1 -->|DENY| N6
+  N1 -->|ABORT_INPUT| N7
+  N1 -->|ABORT_BACKEND| N8
+  N2 -->|GRANT| N4
+  N2 -->|REFUSE| N5
+  N2 -->|ABORT_BACKEND| N8
+
+
+────────────────────────────────────────────────────────
+[5] 挂起生命周期表（五态 × 允许动作）
+state|decided|converged|canDecide|canResume|canRetryFollowUp
+SUSPENDED|false|true|true|false|false
+SUSPEND_UNCLOSED|false|false|true|true|false
+AWAITING_RESUME|true|false|false|true|false
+APPROVED_CLOSED|true|true|false|false|true
+REJECTED_CLOSED|true|true|false|false|false
+
+
+────────────────────────────────────────────────────────
+[5b] 原因码表（继承位逐字引用库面常量）
+reasonCode|origin
+DRAFT_NOT_FOUND|库面继承
+ALREADY_DECIDED|库面继承
+SOURCE_STATE_INVALID|库面继承
+DRAFT_EXPIRED|库面继承
+ADMIN_REQUIRED|库面继承
+CONTEXT_MISSING|库面继承
+SUSPENSION_NOT_FOUND|本代内存
+PLANE_REJECTED_BY_TABLE|本代内存
+PLANE_BACKEND_UNAVAILABLE|本代内存
+AUDIT_OVERFLOW|本代内存
+FOLLOW_UP_UNAVAILABLE|本代内存
+
+全部码名 = [DRAFT_NOT_FOUND, ALREADY_DECIDED, SOURCE_STATE_INVALID, DRAFT_EXPIRED, ADMIN_REQUIRED, CONTEXT_MISSING, SUSPENSION_NOT_FOUND, PLANE_REJECTED_BY_TABLE, PLANE_BACKEND_UNAVAILABLE, AUDIT_OVERFLOW, FOLLOW_UP_UNAVAILABLE]
+
+────────────────────────────────────────────────────────
+[6] 现场 A：批准闭环（生产默认续办桩＝DISABLED）
+suspend → SUSPEND|SUSPENDED|eff=true|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=-|note=PLANE=APPLIED
+    phase=SUSPEND effective=true 码值=200 note=PLANE=APPLIED
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+decide APPROVE → FOLLOW_UP|RESUMED_APPROVED|eff=true|chain=APPROVED|plane=APPROVED|follow=DISABLED|reason=-|note=PORT=ALLOWED,MACHINE=APPLIED,FOLLOW=DISABLED/PORT_DISABLED
+    phase=FOLLOW_UP effective=true 码值=200 note=PORT=ALLOWED,MACHINE=APPLIED,FOLLOW=DISABLED/PORT_DISABLED
+    state=APPROVED_CLOSED chain(实时)=APPROVED plane(实时)=APPROVED 对齐=true
+台账行:
+  AS-1d375aace18937c7e44ab7beac75e174|D69W-FLOW-INSTANCE-01|TD-D69FLOW0001|APPROVED_CLOSED|chain=APPROVED|plane=APPROVED|resumePending=false|attempts=0|decision=APPROVE|reason=-|digest=len=12,cp=12,rd-de83427a30a2|follow=DISABLED
+counters:
+  SUSPEND=1
+  SUSPEND_DUPLICATE=0
+  APPROVED=1
+  REJECTED=0
+  DUPLICATE_DECISION=0
+  UNAUTHORIZED=0
+  EXPIRED=0
+  SUSPENSION_NOT_FOUND=0
+  ADVANCE_FAILED=0
+  RESUME_ATTEMPT=0
+  RESUME_CONVERGED=0
+  FOLLOW_UP_EXECUTED=0
+  FOLLOW_UP_DISABLED=1
+  FOLLOW_UP_FAILED=0
+  PORT_CALL=1
+  LIVE_SUSPENSIONS=1
+  AUDIT_ROWS=4
+审计账（4 行）:
+  seq|audit_id|draft_id|draft_key|action|from_status|to_status|result|reason_code|actor_user_id|actor_role|tenant_id|request_id|created_at
+  1|AA-e526a48653aa48b394d204aa6c5b680e|TD-D69FLOW0001|-|SUSPEND|AWAITING_APPROVAL|AWAITING_APPROVAL|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000000
+  2|AA-681939f0138e480d8fbdc949629fcdfb|TD-D69FLOW0001|-|APPROVE|AWAITING_APPROVAL|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  3|AA-fea3b61155b9419192f7e4259857d749|TD-D69FLOW0001|-|RESUME|AWAITING_APPROVAL|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  4|AA-04b6814514664141a2f5f9f3ec131a97|TD-D69FLOW0001|-|FOLLOW_UP|APPROVED|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  digest=74af795ba14dc442 actionCounts={SUSPEND=1, APPROVE=1, REJECT=0, RESUME=1, FOLLOW_UP=1}
+链步骤 = 5 末步 = WorkflowStep[sequence=5, node=APPROVAL, outcome=ACCEPTED, detail=flow=AS-1d375aace18937c7e44ab7beac75e174,digest=len=12,cp=12,rd-de83427a30a2]
+链 trace 尾行 = |APPROVAL|ACCEPTED|flow=AS-1d375aace18937c7e44ab7beac75e174,digest=len=12,cp=12,rd-de83427a30a2
+状态机留痕 = [ExecutionRecord[SR-33c1ded083a41f64e53e088b8b859568, v0, CREATED, step=-, outcome=-, seq=0, summary=-], ExecutionRecord[SR-33c1ded083a41f64e53e088b8b859568, v1, AWAITING_APPROVAL, step=RESOLVE, outcome=SUSPENDED, seq=1, summary=-], ExecutionRecord[SR-33c1ded083a41f64e53e088b8b859568, v2, APPROVED, step=APPROVAL, outcome=ACCEPTED, seq=2, summary=-]]
+appliedCount = 3（口径＝登记 v0 + 生效事件数，本现场 SUSPEND＋GRANT＝3）
+selfCheck = [] divergenceCount = 0
+续办桩调用次数 = 不适用（本现场接生产默认桩 ApprovalDisabledFollowUpPort，无 ScriptedFollowUp）
+
+────────────────────────────────────────────────────────
+[7] 现场 B：驳回结束并保留理由（只留摘要）
+decide REJECT → ADVANCE|CLOSED_REJECTED|eff=true|chain=REJECTED_BY_APPROVER|plane=REJECTED_BY_APPROVER|follow=-|reason=-|note=PORT=ALLOWED,MACHINE=APPLIED,REASON=len=25,cp=25,rd-236ebfbba003
+    phase=ADVANCE effective=true 码值=200 note=PORT=ALLOWED,MACHINE=APPLIED,REASON=len=25,cp=25,rd-236ebfbba003
+    state=REJECTED_CLOSED chain(实时)=REJECTED_BY_APPROVER plane(实时)=REJECTED_BY_APPROVER 对齐=true
+理由原文长度/码点 = 25/25 摘要 = len=25,cp=25,rd-236ebfbba003
+stateLine = AS-1d375aace18937c7e44ab7beac75e174|D69W-FLOW-INSTANCE-01|TD-D69FLOW0001|REJECTED_CLOSED|chain=REJECTED_BY_APPROVER|plane=REJECTED_BY_APPROVER|resumePending=false|attempts=0|decision=REJECT|reason=-|digest=len=25,cp=25,rd-236ebfbba003|follow=-
+原文是否出现在账表 = false 台账 = false 链留痕 = false
+审计账（3 行）:
+  seq|audit_id|draft_id|draft_key|action|from_status|to_status|result|reason_code|actor_user_id|actor_role|tenant_id|request_id|created_at
+  1|AA-27c91f1343a04c29b820f17892866f71|TD-D69FLOW0001|-|SUSPEND|AWAITING_APPROVAL|AWAITING_APPROVAL|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000000
+  2|AA-057f71f12d2f4b22b85af51cde160849|TD-D69FLOW0001|-|REJECT|AWAITING_APPROVAL|REJECTED_BY_APPROVER|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  3|AA-7e3f0a23b597426c84b1c76d4e216470|TD-D69FLOW0001|-|RESUME|AWAITING_APPROVAL|REJECTED_BY_APPROVER|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  digest=aaba260e52dfb29f actionCounts={SUSPEND=1, APPROVE=0, REJECT=1, RESUME=1, FOLLOW_UP=0}
+重复裁决（已闭环） = DUPLICATE_DECISION → 码值 4090
+驳回后恢复 = NOTHING_TO_RESUME
+驳回后重试续办 = NOTHING_TO_RESUME
+
+────────────────────────────────────────────────────────
+[8] 现场 C：平面写故障 → 欠账 → 恢复 → 续办重试（三平面收敛全过程）
+suspend → SUSPEND|SUSPENDED|eff=true|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=-|note=PLANE=APPLIED
+    phase=SUSPEND effective=true 码值=200 note=PLANE=APPLIED
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+decide APPROVE（平面写不进） → ADVANCE|ADVANCE_FAILED|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=PLANE_BACKEND_UNAVAILABLE|note=VersionConflictException
+    phase=ADVANCE effective=false 码值=5000 note=VersionConflictException
+    state=AWAITING_RESUME chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+state = AWAITING_RESUME decided = true converged = false resumeAttempts = 1 lastFailureReason = PLANE_BACKEND_UNAVAILABLE
+flakyStore.casAttempts = 2
+resume（仍在故障） → ADVANCE|ADVANCE_FAILED|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=PLANE_BACKEND_UNAVAILABLE|note=VersionConflictException
+    phase=ADVANCE effective=false 码值=5000 note=VersionConflictException
+    state=AWAITING_RESUME chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+resume（后端已恢复） → FOLLOW_UP|RESUMED_APPROVED|eff=true|chain=APPROVED|plane=APPROVED|follow=DISABLED|reason=-|note=RESUME_RETRY,MACHINE=APPLIED,FOLLOW=DISABLED/PORT_DISABLED
+    phase=FOLLOW_UP effective=true 码值=200 note=RESUME_RETRY,MACHINE=APPLIED,FOLLOW=DISABLED/PORT_DISABLED
+    state=APPROVED_CLOSED chain(实时)=APPROVED plane(实时)=APPROVED 对齐=true
+retryFollowUp（续办失败） → FOLLOW_UP|RESUMED_APPROVED|eff=true|chain=APPROVED|plane=APPROVED|follow=FAILED|reason=FOLLOW_UP_UNAVAILABLE|note=FOLLOW_UP_RETRY,FOLLOW=FAILED/工单系统暂不可用
+    phase=FOLLOW_UP effective=true 码值=200 note=FOLLOW_UP_RETRY,FOLLOW=FAILED/工单系统暂不可用
+    state=APPROVED_CLOSED chain(实时)=APPROVED plane(实时)=APPROVED 对齐=true
+retryFollowUp（续办成功） → FOLLOW_UP|RESUMED_APPROVED|eff=true|chain=APPROVED|plane=APPROVED|follow=EXECUTED|reason=-|note=FOLLOW_UP_RETRY,FOLLOW=EXECUTED
+    phase=FOLLOW_UP effective=true 码值=200 note=FOLLOW_UP_RETRY,FOLLOW=EXECUTED
+    state=APPROVED_CLOSED chain(实时)=APPROVED plane(实时)=APPROVED 对齐=true
+台账行:
+  AS-1d375aace18937c7e44ab7beac75e174|D69W-FLOW-INSTANCE-01|TD-D69FLOW0001|APPROVED_CLOSED|chain=APPROVED|plane=APPROVED|resumePending=false|attempts=2|decision=APPROVE|reason=-|digest=len=4,cp=4,rd-3f716d0d5496|follow=EXECUTED
+counters:
+  SUSPEND=1
+  SUSPEND_DUPLICATE=0
+  APPROVED=1
+  REJECTED=0
+  DUPLICATE_DECISION=0
+  UNAUTHORIZED=0
+  EXPIRED=0
+  SUSPENSION_NOT_FOUND=0
+  ADVANCE_FAILED=2
+  RESUME_ATTEMPT=2
+  RESUME_CONVERGED=1
+  FOLLOW_UP_EXECUTED=1
+  FOLLOW_UP_DISABLED=1
+  FOLLOW_UP_FAILED=1
+  PORT_CALL=1
+  LIVE_SUSPENSIONS=1
+  AUDIT_ROWS=8
+审计账（8 行）:
+  seq|audit_id|draft_id|draft_key|action|from_status|to_status|result|reason_code|actor_user_id|actor_role|tenant_id|request_id|created_at
+  1|AA-34f654ad025747d7abf1ce0e81a3953f|TD-D69FLOW0001|-|SUSPEND|AWAITING_APPROVAL|AWAITING_APPROVAL|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000000
+  2|AA-9cb8754b8b904a83ad63fea1ff7aa4ce|TD-D69FLOW0001|-|APPROVE|AWAITING_APPROVAL|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  3|AA-051bc1a5ed244e1e8f3c5880d2070395|TD-D69FLOW0001|-|RESUME|AWAITING_APPROVAL|AWAITING_APPROVAL|DENIED|PLANE_BACKEND_UNAVAILABLE|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000060
+  4|AA-7ac2712c30844c64a51ccf419002396f|TD-D69FLOW0001|-|RESUME|AWAITING_APPROVAL|AWAITING_APPROVAL|DENIED|PLANE_BACKEND_UNAVAILABLE|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000031
+  5|AA-a7dbaf5eea354312afddb8622a2f8547|TD-D69FLOW0001|-|RESUME|AWAITING_APPROVAL|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000032
+  6|AA-4cab830aa8724b169a8ef351e0778233|TD-D69FLOW0001|-|FOLLOW_UP|APPROVED|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000032
+  7|AA-016457c1f98e41a8ad2ea966a314db54|TD-D69FLOW0001|-|FOLLOW_UP|APPROVED|APPROVED|DENIED|FOLLOW_UP_UNAVAILABLE|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000033
+  8|AA-ce7fd4ecf3f6457cb59de9cf850faffe|TD-D69FLOW0001|-|FOLLOW_UP|APPROVED|APPROVED|ALLOWED|-|U-ADMIN-D69FLOW|ADMIN|T-ONE|-|1780000034
+  digest=d95dac60c9fad88a actionCounts={SUSPEND=1, APPROVE=1, REJECT=0, RESUME=3, FOLLOW_UP=3}
+appliedCount = 3（登记 v0＋SUSPEND＋GRANT＝3，两次失败不推平面）
+selfCheck = []
+
+────────────────────────────────────────────────────────
+[9] 现场 D：越权、无锚、未挂起、过期四类拦下（零端口零推进）
+decide as USER → DECIDE|UNAUTHORIZED|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=ADMIN_REQUIRED|note=ACTOR_NOT_ADMIN
+    phase=DECIDE effective=false 码值=4031 note=ACTOR_NOT_ADMIN
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+resume as USER → RESUME|UNAUTHORIZED|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=ADMIN_REQUIRED|note=ACTOR_NOT_ADMIN
+    phase=RESUME effective=false 码值=4031 note=ACTOR_NOT_ADMIN
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+retryFollowUp as USER → FOLLOW_UP|NOTHING_TO_RESUME|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=-|note=FOLLOW_UP_NOT_RETRYABLE:SUSPENDED
+    phase=FOLLOW_UP effective=false 码值=200 note=FOLLOW_UP_NOT_RETRYABLE:SUSPENDED
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+端口调用 = 0 appliedCount = 2 链 = AWAITING_APPROVAL 平面 = AWAITING_APPROVAL
+无锚裁决 → DECIDE|NOT_SUSPENDED|eff=false|chain=-|plane=-|follow=-|reason=SUSPENSION_NOT_FOUND|note=NO_ANCHOR
+    phase=DECIDE effective=false 码值=4040 note=NO_ANCHOR
+链未挂起时登记 → SUSPEND|SUSPEND_REJECTED_STATE|eff=false|chain=IN_PROGRESS|plane=IN_PROGRESS|follow=-|reason=SOURCE_STATE_INVALID|note=CHAIN_NOT_AWAITING
+    phase=SUSPEND effective=false 码值=4090 note=CHAIN_NOT_AWAITING
+TTL=60 时 expiredAt(T0+60) = true（闭区间：等于 TTL 即过期）
+过期后裁决 → DECIDE|EXPIRED|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=DRAFT_EXPIRED|note=SUSPENDED_AT=1780000000
+    phase=DECIDE effective=false 码值=4091 note=SUSPENDED_AT=1780000000
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+过期后恢复 → RESUME|NOTHING_TO_RESUME|eff=false|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|follow=-|reason=-|note=NOTHING_PENDING:SUSPENDED
+    phase=RESUME effective=false 码值=200 note=NOTHING_PENDING:SUSPENDED
+    state=SUSPENDED chain(实时)=AWAITING_APPROVAL plane(实时)=AWAITING_APPROVAL 对齐=true
+过期现场：端口 = 0 账行 = 2 state = SUSPENDED
+
+────────────────────────────────────────────────────────
+[10] 现场 E：多笔挂起共存（各锚各态，平面记录按链实例派生）
+在册 = 3 账行 = 8
+  AS-1d375aace18937c7e44ab7beac75e174|D69W-FLOW-INSTANCE-01|TD-D69FLOW0001|APPROVED_CLOSED|chain=APPROVED|plane=APPROVED|resumePending=false|attempts=0|decision=APPROVE|reason=-|digest=len=2,cp=2,rd-3252e1c2acfb|follow=DISABLED
+  AS-a456e4324702140ffcf4cb7878345fab|D69W-DUMP-B|TD-D69DUMP-B|REJECTED_CLOSED|chain=REJECTED_BY_APPROVER|plane=REJECTED_BY_APPROVER|resumePending=false|attempts=0|decision=REJECT|reason=-|digest=len=2,cp=2,rd-512163a17964|follow=-
+  AS-748f5a8a87efc2c210098f7682ab1589|D69W-DUMP-C|TD-D69DUMP-C|SUSPENDED|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|resumePending=false|attempts=0|decision=-|reason=-|digest=len=0,cp=0,-|follow=-
+selfCheck = [] divergence = 0
+动作分布 = {SUSPEND=3, APPROVE=1, REJECT=1, RESUME=2, FOLLOW_UP=1}
+台账行:
+  AS-1d375aace18937c7e44ab7beac75e174|D69W-FLOW-INSTANCE-01|TD-D69FLOW0001|APPROVED_CLOSED|chain=APPROVED|plane=APPROVED|resumePending=false|attempts=0|decision=APPROVE|reason=-|digest=len=2,cp=2,rd-3252e1c2acfb|follow=DISABLED
+  AS-748f5a8a87efc2c210098f7682ab1589|D69W-DUMP-C|TD-D69DUMP-C|SUSPENDED|chain=AWAITING_APPROVAL|plane=AWAITING_APPROVAL|resumePending=false|attempts=0|decision=-|reason=-|digest=len=0,cp=0,-|follow=-
+  AS-a456e4324702140ffcf4cb7878345fab|D69W-DUMP-B|TD-D69DUMP-B|REJECTED_CLOSED|chain=REJECTED_BY_APPROVER|plane=REJECTED_BY_APPROVER|resumePending=false|attempts=0|decision=REJECT|reason=-|digest=len=2,cp=2,rd-512163a17964|follow=-
+counters:
+  SUSPEND=3
+  SUSPEND_DUPLICATE=0
+  APPROVED=1
+  REJECTED=1
+  DUPLICATE_DECISION=0
+  UNAUTHORIZED=0
+  EXPIRED=0
+  SUSPENSION_NOT_FOUND=0
+  ADVANCE_FAILED=0
+  RESUME_ATTEMPT=0
+  RESUME_CONVERGED=0
+  FOLLOW_UP_EXECUTED=0
+  FOLLOW_UP_DISABLED=1
+  FOLLOW_UP_FAILED=0
+  PORT_CALL=2
+  LIVE_SUSPENSIONS=3
+  AUDIT_ROWS=8
+
+────────────────────────────────────────────────────────
+[11] 现场 F：同链实例换草稿锚（共用一条平面记录）
+first  = SUSPENDED id=AS-1d375aace18937c7e44ab7beac75e174
+second = SUSPENDED id=AS-97b9e67ba48aaf526135fba8c57ecc8b
+recordId 相同 = true（SR- 由 instanceId 派生：一笔链只有一条平面记录）
+appliedCount = 2（未因换锚重复推平面）
+账行 = 2 各锚各记
+
+────────────────────────────────────────────────────────
+[12] 现场 G：账上限触发（256 行后拒写，不静默丢行）
+写入成功 = 256 上限 = 256 抛出 = AuditOverflowException overflowCount = 1
+digest = 862ba3b2e8bc26ab
+预置后账行 = 254 余位 = false
+满账裁决 → outcome = ADVANCE_FAILED reason = AUDIT_OVERFLOW 码值 = 5000 端口 = 0 appliedCount = 2 decided = false
+再裁一次（账只追加、无腾位手段，故仍拒写＝本代边界，见文档「已知边界」） → ADVANCE_FAILED
+
+────────────────────────────────────────────────────────
+[13] 敏感位与哨兵位（禁自由文本、禁空白身份）
+空名管理员落账 actor_user_id = [ANONYMOUS] role = [ADMIN] tenant = [T-ONE] → 归一为 ANONYMOUS = true
+request_id（MDC 空） = [null] toRow 空位 = [2, AA-0fe291cc36ee4a6ebebe481f83363bf9, TD-D69FLOW0001, -, APPROVE, AWAITING_APPROVAL, AWAITING_APPROVAL, DENIED, ADMIN_REQUIRED, ANONYMOUS, ADMIN, T-ONE, -, 1780000030]
+含注入样本文本时账表是否泄漏原文 = false（只落摘要 = len=38,cp=38,rd-a77e5f2a9d60）
+库面哨兵 = ABSENT:ABSENT ANONYMOUS:ANONYMOUS NONE:NONE
+超长理由 UTF-8 字节估算 = 23
+
+────────────────────────────────────────────────────────
+[14] 端口结论分流（CONFLICT 必须回读 resultCodeName，禁折叠）
+  CONFLICT + TICKET_DRAFT_EXPIRED → EXPIRED reason=DRAFT_EXPIRED 码值=4091 端口=1
+  CONFLICT + TICKET_DRAFT_CONFLICT → DUPLICATE_DECISION reason=ALREADY_DECIDED 码值=4090 端口=1
+  CONFLICT + TICKET_DRAFT_NOT_FOUND → NOT_SUSPENDED reason=DRAFT_NOT_FOUND 码值=4040 端口=1
+  CONFLICT + APPROVAL_UNAUTHORIZED → DUPLICATE_DECISION reason=ALREADY_DECIDED 码值=4090 端口=1
+  CONFLICT + SYSTEM_ERROR → DUPLICATE_DECISION reason=ALREADY_DECIDED 码值=4090 端口=1
+  CONFLICT + WHATEVER → DUPLICATE_DECISION reason=ALREADY_DECIDED 码值=4090 端口=1
+  DENIED → UNAUTHORIZED reason=ADMIN_REQUIRED 链=AWAITING_APPROVAL 平面=AWAITING_APPROVAL appliedCount=2
+  BACKEND_FAIL → ADVANCE_FAILED reason=PLANE_BACKEND_UNAVAILABLE 码值=5000（不落 APPROVAL_AUDIT_UNAVAILABLE=true） decided=false
+  端口抛 ApprovalAuditUnavailableException 现场：见 ApprovalDecisionTest D-11（本代同映射）
+==== 现场结束 ====
