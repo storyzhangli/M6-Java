@@ -36,7 +36,7 @@ final class ApprovalFlowSourceScan {
 
     /** 本代测试源码目录。 */
     static File testRoot() {
-        return locate("src/test/java/com/zl/d70/approval/flow", "审批流测试源码目录");
+        return locate("src/test/java/com/zl/d70/flow", "审批流测试源码目录");
     }
 
     private static File locate(String relative, String what) {

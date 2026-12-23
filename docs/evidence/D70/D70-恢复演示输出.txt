@@ -1,0 +1,87 @@
+D70 执行记录与持久化状态 · 跨进程恢复演示输出
+生成时间：2026-12-23 13:43:48
+JDK：D:\SoftwareInstall\JDK\JDK21
+模块 classes：E:\AI\project\AI-Learning-one\M6-Java\D70\D70_AW_ERAPS\target\classes
+探针源码：docs\temp_docs\D70\D70RecoveryDump.java ; 磁盘现场：docs\temp_docs\D70\demo-journal.jsonl
+运行方式：同一磁盘文件，三次独立 java 进程（每段首行给进程号），非同一 main 内换对象
+说明：模式 A 写入挂起现场后进程退出；模式 B 由新进程从磁盘重建、先重放已生效事件再续办人工准许；模式 C 再启一次并手工改写磁盘行的链态（指纹列照抄），验整值锁判「行不可信」。
+=== 进程 1（模式 A：写现场后退出） ===
+=== D70 恢复演示 · 模式 A ===
+进程号 = 21316 ; 工作目录 = E:\AI\project\AI-Learning-one\M6-Java\D70\D70_AW_ERAPS
+日志文件 = E:\AI\project\AI-Learning-one\M6-Java\docs\temp_docs\D70\demo-journal.jsonl
+判定时钟 now = 1780000120 ; 现场基准 T0 = 1780000000
+登记 -> APPLIED ; note = REGISTERED ; 版本 = v0 ; 链态 = CREATED
+开始处理 -> APPLIED ; note = BEGIN ; 版本 = v1 ; 链态 = IN_PROGRESS
+转人工挂起 -> APPLIED ; note = SUSPEND ; 版本 = v2 ; 链态 = AWAITING_APPROVAL
+现场链态 = AWAITING_APPROVAL ; 版本 = v2 ; 工单草稿关联位 = TD-DEMO-01
+存储计数 = layer=FILE_JOURNAL, register=1/0, cas=2/0, dedupHit=0, truncated=0, untrusted=0, overLimit=0, rows=1
+>>> 本进程到此结束（下面随进程退出而消失的只有内存对象，磁盘留有 6 行）
+
+—— 磁盘日志原文（6 行） ——
+00 | E|DEMO-D70-01|REG:DEMO-D70-01|0|0|CREATED|-|-|S-DEMO-01|-|-|1780000000
+01 | R|DEMO-D70-01|FLOW\pDEMO-D70|CREATED|-|-|S-DEMO-01|-|0|-|0|-|1780000000|0925c60a9267037f
+02 | E|DEMO-D70-01|SEV-DEMO-BEGIN|1|1|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|-|1780000001
+03 | R|DEMO-D70-01|FLOW\pDEMO-D70|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|1|SEV-DEMO-BEGIN|1|-|1780000001|124798c234e53411
+04 | E|DEMO-D70-01|SEV-DEMO-SUSPEND|2|2|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|-|1780000002
+05 | R|DEMO-D70-01|FLOW\pDEMO-D70|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|2|SEV-DEMO-SUSPEND|2|-|1780000002|437dd9a57cb292f9
+敏感字样自检（应 False） = false
+
+=== 进程 2（模式 B：新进程读回并重放、恢复） ===
+=== D70 恢复演示 · 模式 B ===
+进程号 = 17596 ; 工作目录 = E:\AI\project\AI-Learning-one\M6-Java\D70\D70_AW_ERAPS
+日志文件 = E:\AI\project\AI-Learning-one\M6-Java\docs\temp_docs\D70\demo-journal.jsonl
+判定时钟 now = 1780000200 ; 现场基准 T0 = 1780000000
+本进程新建存储实例数 = 1（与前次进程零共享）
+读回现场 = AWAITING_APPROVAL ; v2 ; 事件序号 = 2 ; 草稿位 = TD-DEMO-01
+
+—— 恢复判定（单条） ——
+record_id                    disposition              ver  status                 step             age        events note
+DEMO-D70-01                  NEEDS_HUMAN              v2   AWAITING_APPROVAL      RESOLVE          age=198    ev=3    停在待人工态，须由人工裁决推进
+
+—— 未完成扫描（批量） ——
+record_id                    disposition              ver  status                 step             age        events note
+DEMO-D70-01                  NEEDS_HUMAN              v2   AWAITING_APPROVAL      RESOLVE          age=198    ev=3    停在待人工态，须由人工裁决推进
+
+—— 跨进程重放已生效事件（去重位来自磁盘，不来自内存） ——
+重放挂起事件 -> DUPLICATE ; note = DUPLICATE_EVENT ; 版本 = v2 ; 链态 = AWAITING_APPROVAL
+重放后版本 = v2 ; 链态 = AWAITING_APPROVAL
+
+—— 续办人工准许 ——
+准许 -> APPLIED ; note = GRANT ; 版本 = v3 ; 链态 = APPROVED
+终态 = APPROVED
+续办后判定 = ALREADY_TERMINAL
+留痕重建段数 = 4（登记态＋三次生效＝四段）
+存储计数 = layer=FILE_JOURNAL, register=0/0, cas=1/0, dedupHit=1, truncated=0, untrusted=0, overLimit=0, rows=1
+
+—— 磁盘日志原文（8 行） ——
+00 | E|DEMO-D70-01|REG:DEMO-D70-01|0|0|CREATED|-|-|S-DEMO-01|-|-|1780000000
+01 | R|DEMO-D70-01|FLOW\pDEMO-D70|CREATED|-|-|S-DEMO-01|-|0|-|0|-|1780000000|0925c60a9267037f
+02 | E|DEMO-D70-01|SEV-DEMO-BEGIN|1|1|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|-|1780000001
+03 | R|DEMO-D70-01|FLOW\pDEMO-D70|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|1|SEV-DEMO-BEGIN|1|-|1780000001|124798c234e53411
+04 | E|DEMO-D70-01|SEV-DEMO-SUSPEND|2|2|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|-|1780000002
+05 | R|DEMO-D70-01|FLOW\pDEMO-D70|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|2|SEV-DEMO-SUSPEND|2|-|1780000002|437dd9a57cb292f9
+06 | E|DEMO-D70-01|SEV-DEMO-GRANT|3|3|APPROVED|APPROVAL|ACCEPTED|S-DEMO-01|TD-DEMO-01|-|1780000199
+07 | R|DEMO-D70-01|FLOW\pDEMO-D70|APPROVED|APPROVAL|ACCEPTED|S-DEMO-01|TD-DEMO-01|3|SEV-DEMO-GRANT|3|-|1780000199|02cf48bc7555217c
+敏感字样自检（应 False） = false
+
+=== 进程 3（模式 C：磁盘行被外部改写后的判定） ===
+=== D70 恢复演示 · 模式 C ===
+进程号 = 18952 ; 工作目录 = E:\AI\project\AI-Learning-one\M6-Java\D70\D70_AW_ERAPS
+日志文件 = E:\AI\project\AI-Learning-one\M6-Java\docs\temp_docs\D70\demo-journal.jsonl
+判定时钟 now = 1780000300 ; 现场基准 T0 = 1780000000
+改写前 = ExecutionRow[DEMO-D70-01, v3, APPROVED, step=APPROVAL, outcome=ACCEPTED, seq=3, err=-, digest=02cf48bc7555217c]
+已把磁盘上的链态改成 ANSWERED，指纹列照抄未动
+改写后判定 = ROW_CORRUPT ; 说明 = 行指纹与内容不自洽，禁按现场字段判定
+restore 是否放行 = false（行不可信时必须为 false）
+改写后存储计数 = layer=FILE_JOURNAL, register=0/0, cas=0/0, dedupHit=0, truncated=0, untrusted=0, overLimit=0, rows=1
+
+—— 磁盘日志原文（8 行） ——
+00 | E|DEMO-D70-01|REG:DEMO-D70-01|0|0|CREATED|-|-|S-DEMO-01|-|-|1780000000
+01 | R|DEMO-D70-01|FLOW\pDEMO-D70|CREATED|-|-|S-DEMO-01|-|0|-|0|-|1780000000|0925c60a9267037f
+02 | E|DEMO-D70-01|SEV-DEMO-BEGIN|1|1|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|-|1780000001
+03 | R|DEMO-D70-01|FLOW\pDEMO-D70|IN_PROGRESS|CLASSIFY|ACCEPTED|S-DEMO-01|-|1|SEV-DEMO-BEGIN|1|-|1780000001|124798c234e53411
+04 | E|DEMO-D70-01|SEV-DEMO-SUSPEND|2|2|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|-|1780000002
+05 | R|DEMO-D70-01|FLOW\pDEMO-D70|AWAITING_APPROVAL|RESOLVE|SUSPENDED|S-DEMO-01|TD-DEMO-01|2|SEV-DEMO-SUSPEND|2|-|1780000002|437dd9a57cb292f9
+06 | E|DEMO-D70-01|SEV-DEMO-GRANT|3|3|APPROVED|APPROVAL|ACCEPTED|S-DEMO-01|TD-DEMO-01|-|1780000199
+07 | R|DEMO-D70-01|FLOW\pDEMO-D70|ANSWERED|APPROVAL|ACCEPTED|S-DEMO-01|TD-DEMO-01|3|SEV-DEMO-GRANT|3|-|1780000199|02cf48bc7555217c
+敏感字样自检（应 False） = false

@@ -120,6 +120,64 @@ public final class ErrorSummary {
         return new ErrorSummary(kind, kind.name() + ": " + normalized, codePoints, chars, false, null);
     }
 
+    /**
+     * 由<b>已落库的六个字段</b>回建摘要（本代 D70 追加的唯一入口，纯增量：既有 {@link #of} 行为一字未改）。
+     *
+     * <p><b>为什么必须有它，而不能复用 {@link #of(StateErrorKind, String)}</b>：
+     * 摘要一旦进库，库里存的恰恰是「已经脱敏的结果」——{@code digest}／{@code rawCodePoints}／
+     * {@code rawChars}／{@code redacted}／{@code fingerprint} 五个值。重启后要把这些列还原成对象，
+     * 若走 {@code of(kind, digest)}，等于<b>把摘要当原文再脱敏一次</b>，三处必然失真：
+     * ① {@code fingerprint} 会按摘要文本重算，得到与原文无关的另一串（原文线索就此断裂）；
+     * ② {@code rawCodePoints}/{@code rawChars} 变成摘要自身的长度，运维看到的「原始长度」是假的；
+     * ③ {@code redacted} 被写成 {@code false}，等于宣称「这段文本就是原文」——
+     * 而 {@code ExecutionRecord} 的 I-3 恰恰要求终态摘要与真实故障对齐。
+     * 反射改私有字段也被排除：那会绕过本类全部不变式，把「构造即脱敏」变成一句空话。</p>
+     *
+     * <p><b>本方法不放松任何一条规则</b>：入参必须自洽，否则拒收。校验取向是
+     * 「宁可拒绝一条被写坏的库行，也不让一个不符合形态的摘要进入状态机」——
+     * 拒收后由持久层翻译为「行不可信」类错误，绝不静默降级。</p>
+     *
+     * @param kind          类别，不可为空
+     * @param digest        摘要文本；非空、禁换行、码点数须 {@code <= } {@value #MAX_CODEPOINTS}
+     * @param rawCodePoints 原始码点数，须 {@code >= 0}
+     * @param rawChars      原始字符数，须 {@code >= 0}
+     * @param redacted      是否已脱敏
+     * @param fingerprint   原文指纹；{@code redacted} 为真时须为 64 位十六进制小写，为假时须为 {@code null}
+     * @return 与入参逐字段一致、且满足本类全部形态不变式的对象
+     * @throws IllegalArgumentException 任一自洽性校验不通过
+     */
+    public static ErrorSummary restore(StateErrorKind kind, String digest, int rawCodePoints, int rawChars,
+                                       boolean redacted, String fingerprint) {
+        Objects.requireNonNull(kind, "kind 不可为空");
+        if (digest == null || digest.isBlank()) {
+            throw new IllegalArgumentException("digest 不可为空（回建不接受空摘要，缺失应在写侧拦住）");
+        }
+        if (digest.indexOf('\n') >= 0 || digest.indexOf('\r') >= 0) {
+            throw new IllegalArgumentException("digest 含换行，不符合本类单行不变式");
+        }
+        if (digest.codePointCount(0, digest.length()) > MAX_CODEPOINTS) {
+            throw new IllegalArgumentException("digest 码点数超上限 " + MAX_CODEPOINTS);
+        }
+        if (!digest.startsWith(kind.name())) {
+            throw new IllegalArgumentException("digest 必须以类别名前缀起头（疑跨类别串行或列错位）");
+        }
+        if (rawCodePoints < 0 || rawChars < 0) {
+            throw new IllegalArgumentException("长度位不得为负: rawCodePoints=" + rawCodePoints
+                    + ", rawChars=" + rawChars);
+        }
+        if (redacted) {
+            if (fingerprint == null || !fingerprint.matches("[0-9a-f]{64}")) {
+                throw new IllegalArgumentException("redacted=true 时 fingerprint 须为 64 位十六进制小写");
+            }
+            if (!digest.startsWith(kind.name() + "#")) {
+                throw new IllegalArgumentException("redacted=true 时 digest 须为「类别#指纹前缀」形态");
+            }
+        } else if (fingerprint != null) {
+            throw new IllegalArgumentException("redacted=false 时不得携带 fingerprint（互锁位被写坏）");
+        }
+        return new ErrorSummary(kind, digest, rawCodePoints, rawChars, redacted, fingerprint);
+    }
+
     /** 是否命中提示词／会话正文标记（大小写不敏感）。 */
     private static boolean hitsSensitiveMarker(String raw) {
         String lower = raw.toLowerCase(Locale.ROOT);

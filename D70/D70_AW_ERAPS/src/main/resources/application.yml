@@ -487,5 +487,26 @@ app:
       enabled: ${SYNC_RETRY_ENABLED:false}
       scan-interval-ms: ${SYNC_RETRY_SCAN_INTERVAL_MS:60000}
       initial-delay-ms: ${SYNC_RETRY_INITIAL_DELAY_MS:10000}
+  # ------------------------------------------------------------------
+  # 工作流执行记录持久化（本代 D70 R1；键名无代际号，沿用偏差 D37 口径）
+  # 数字唯一落点在此：WorkflowExecutionProperties 与注释内均不留第二份字面量副本。
+  # max-event-rows：单链最多保留多少条生效事件行（含 REG: 登记行）。
+  #                 超限后不再写事件行，但推进照走——留痕完整性由
+  #                 「事件行数 < version + 1」现算自证，不额外建标记列（取舍 K-3）。
+  # history-read-limit：history() 单次最多重建的快照数；须 <= max-event-rows，
+  #                     否则 WorkflowExecutionSettings 校验直接拒绝（两尺方向须一致）。
+  # unfinished-scan-limit：恢复扫描一次最多取多少条非终态记录（防全表扫）。
+  # stale-after-seconds：非终态记录超过该年龄，恢复层只报告 STALE_EXPIRED、
+  #                      不自动重放（方向同 ticket.approval.ttl-seconds：
+  #                      挂太久的事不该被一次重启悄悄推下去）。
+  # 注意：本段只在 app: 之下新增 workflow-execution 一层，禁改动任何既有父键行本体
+  #      （前代曾因新增段时改写父键行致命名空间整体消失、启动即崩）。
+  # ------------------------------------------------------------------
+  workflow-execution:
+    max-event-rows: ${WORKFLOW_EXECUTION_MAX_EVENT_ROWS:256}
+    history-read-limit: ${WORKFLOW_EXECUTION_HISTORY_READ_LIMIT:256}
+    unfinished-scan-limit: ${WORKFLOW_EXECUTION_UNFINISHED_SCAN_LIMIT:200}
+    stale-after-seconds: ${WORKFLOW_EXECUTION_STALE_AFTER_SECONDS:86400}
+
 
 

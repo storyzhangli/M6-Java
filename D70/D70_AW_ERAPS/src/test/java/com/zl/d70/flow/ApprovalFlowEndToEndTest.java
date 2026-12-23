@@ -120,8 +120,11 @@ class ApprovalFlowEndToEndTest {
         assertEquals(ApprovalSuspension.STATE_APPROVED_CLOSED, h.suspensionOf(idA).state());
         assertEquals(ApprovalSuspension.STATE_REJECTED_CLOSED, h.suspensionOf(idB).state());
         assertEquals(ApprovalSuspension.STATE_SUSPENDED, h.suspensionOf(idC).state());
-//        assertEquals(WorkflowStatus.APPROVED, h.suspensionOf(idA).runRef().status());
-//        assertEquals(WorkflowStatus.REJECTED_BY_APPROVER, h.suspensionOf(idB).runRef().status());
+        assertEquals(WorkflowStatus.APPROVED, ApprovalSuspensionProbe.runRef(h.suspensionOf(idA)).status(),
+                "批准后挂起件绑定的链实例必须已推进到 APPROVED");
+        assertEquals(WorkflowStatus.REJECTED_BY_APPROVER,
+                ApprovalSuspensionProbe.runRef(h.suspensionOf(idB)).status(),
+                "驳回后挂起件绑定的链实例必须已推进到 REJECTED_BY_APPROVER");
         assertEquals(WorkflowStatus.AWAITING_APPROVAL, third.status());
         assertEquals(3, h.trail.ofAction(ApprovalAuditTrail.ACTION_SUSPEND).size());
         assertEquals(1, h.trail.ofDraft("TD-D70FLOW0002").stream()

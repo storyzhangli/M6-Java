@@ -196,7 +196,7 @@ class ApprovalSuspendTest {
         ExecutionRecord record = h.machine.current(s.recordId()).orElseThrow();
         assertEquals("FLOW|" + ApprovalFlowFixtures.INSTANCE, record.runId(),
                 "记录必须挂在本代编排件的运行锚下，禁与引擎 runId 混用");
-//        assertSame(h.run, s.runRef(), "挂起必须直接绑定链实例，禁靠标识反查");
+        assertSame(h.run, ApprovalSuspensionProbe.runRef(s), "挂起必须直接绑定链实例，禁靠标识反查");
         assertEquals(ApprovalSuspension.STATE_SUSPENDED, s.state());
         assertFalse(s.decided());
         assertFalse(s.awaitingResume(), "正常挂起无欠账");

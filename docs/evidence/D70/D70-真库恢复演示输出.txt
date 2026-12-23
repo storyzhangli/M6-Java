@@ -1,0 +1,65 @@
+D70 执行记录持久化 · 真库恢复演示输出（授权轮 R1.2）
+生成时点: 2026-12-23 (Asia/Shanghai)
+探针件 : docs/temp_docs/D70/D70DbRecoveryDemo.java  编译输出 docs/temp_docs/D70/demo-cls
+运行方式: 三次独立 java 进程（A 写现场后退出 / B 新进程读回恢复 / C 按前缀清理并直查对账）
+数据面  : MySQL 9.7.0-commercial / catalog ai_db / 仅两张获批表 / record_id 前缀 DEMO-D70-
+凭据口径: 环境变量优先 -> 当前模块 application.yml 占位默认值，全程未打印口令
+判读口径: 行数一律以 connection 直查为准；同会话网关读数仅作一级缓存观察项（边界 B-12）
+本段之后为原样转写，未做删改
+------------------------------------------------------------------------------
+########## 模式 A ##########
+== D70 真库恢复演示 mode=A pid=29828
+A1 登记 v0 : APPLIED -> CREATED/v0
+A2 BEGIN  : APPLIED -> IN_PROGRESS/v1
+A3 SUSPEND: APPLIED -> AWAITING_APPROVAL/v2
+A4 现场   : status=AWAITING_APPROVAL version=2 step=RESOLVE draft=TD-DEMO-70-0001 事件行=3 全表=1
+A5 本进程即将退出（=重启前）
+
+########## 模式 B ##########
+== D70 真库恢复演示 mode=B pid=26800
+B1 读回   : find=AWAITING_APPROVAL/v2
+B2 恢复判定: NEEDS_HUMAN v2 留痕=3 龄=58s 说明=停在待人工态，须由人工裁决推进
+B3 留痕完整性: historyComplete=true 重建段数=3
+B4 重复触发（重放已生效的 SUSPEND）: DUPLICATE -> AWAITING_APPROVAL/v2
+B5 版本仍应＝2: v2 事件行仍应＝3: 3
+B6 GRANT    : APPLIED -> APPROVED/v3
+B7 终态再判 : ALREADY_TERMINAL
+B8 终态再投 : 拒绝（IllegalTransitionException）＝终态不可再推进，判序先终态后去重
+B9 落库核对 : 记录行数=1 本链事件行=4 未完成扫描含本链=false
+
+########## 模式 C ##########
+== D70 真库恢复演示 mode=C pid=26524
+C1 清理前 : 主表本前缀=1 事件表本前缀=4 主表全量(直查)=1 ; 同会话网关读数=1（此读数为 C5 的对照基线）
+C2 已删   : 事件行=4 记录行=1（先事件后主，与建表草案回滚段同序）
+C3 清理后 : 主表本前缀=0 事件表本前缀=0 主表全量(直查)=0 ; 同会话网关读数=1（见 C5）
+C4 清理尺 : record_id LIKE 'DEMO-D70-%'（禁无 WHERE 清表）
+C5 观察项 : 判读口径——删除走 connection 直发（不经 SqlSession），MyBatis 不会因此清本地缓存；若 C3 的网关读数仍等于 C1 基线而直查已归零，即为「同一 SqlSession 内重复同一条 SELECT 命中一级缓存」的实证（首轮已观察到该现象）。生产侧 SqlSessionTemplate 在无事务调用里每次新开会话，且 mapper 内 DML 会清缓存，故不受影响；本件与所有对账一律以直查为准（登记为边界 B-12，禁把网关读数当清理凭证）。
+
+########## 残留清理与终态对账（D70DbApply） ##########
+mode=cleanup
+urlHost=127.0.0.1:3306 user=root passSource=env:MYSQL_PASSWORD
+product=MySQL 9.7.0-commercial catalog=ai_db
+已删事件行=0
+已删记录行=0
+$ SELECT COUNT(*) AS total FROM one_workflow_execution
+total
+0
+(rows printed=1)
+$ SELECT COUNT(*) AS demo_rows FROM one_workflow_execution WHERE record_id LIKE 'DEMO-D70-%'
+demo_rows
+0
+(rows printed=1)
+$ SELECT COUNT(*) AS total FROM one_workflow_execution_event
+total
+0
+(rows printed=1)
+$ SELECT COUNT(*) AS demo_rows FROM one_workflow_execution_event WHERE record_id LIKE 'DEMO-D70-%'
+demo_rows
+0
+(rows printed=1)
+$ SELECT status, COUNT(*) AS n FROM one_workflow_execution GROUP BY status ORDER BY status
+status | n
+(rows printed=0)
+$ SELECT record_id, version, event_seq, event_id FROM one_workflow_execution_event ORDER BY record_id, event_seq
+record_id | version | event_seq | event_id
+(rows printed=0)
