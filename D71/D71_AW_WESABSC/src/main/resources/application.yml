@@ -1,0 +1,512 @@
+# ============================================================================
+# 主配置（可安全入库，不含任何真实密钥）
+# 模型连接统一收敛到 app.ai.*（model/base-url/api-key/mode），环境变量统一 AI_*；
+# 真实密钥一律通过环境变量注入，禁止把真实 API Key 写入本文件。
+# ============================================================================
+server:
+  port: 8080
+
+spring:
+  application:
+    name: d71_SpringAI
+  # MySQL：D15_PLUS 起作为 Prompt 模板的权威持久化存储。
+  # 凭据支持环境变量注入（MYSQL_USER/MYSQL_PASSWORD），冒号后仅为本机开发默认值，生产环境必须通过环境变量覆盖。
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123456}
+
+  # Spring Boot 3.x Redis 连接配置：模板读缓存 + 多轮会话短期存储。
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 3s
+
+  # 容器级 multipart 限制（第一道防线）；业务层 app.ai.document.max-file-size 为第二道、独立可配。
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:10MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:12MB}
+
+# --------------------------------------------------------------------------
+# MyBatis-Plus 3.5.x 配置（D15_PLUS 新增）
+# --------------------------------------------------------------------------
+mybatis-plus:
+  configuration:
+    # 下划线列名自动映射驼峰字段
+    map-underscore-to-camel-case: true
+    # 开发期打印 SQL 便于排查，生产环境可通过环境覆盖为 warn
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    banner: false
+
+# --------------------------------------------------------------------------
+# D01 应用自定义开关（与 spring.ai.* 官方前缀分离）
+# --------------------------------------------------------------------------
+app:
+  # ==================================================================
+  # 本地 MCP 最小链路（MCP Java SDK 直连，Stdio 传输，零网络端口）。
+  #
+  # 命名空间纪律（任务书 §7 键位分界 / KP85 / KP119；注释口径修订=任务书 §7.4-3，D207 证伪件）：
+  # - 本段挂在既有顶级 app: 之下，与 app.ai、app.pgvector 同层，是本代唯一新增命名空间；
+  # - 任务书 §7 示例给的是"新起顶级 app: + 其下 mcp:"两段写法，而本仓顶级 app: 必须保持唯一，
+  #   故实际落盘把示例降级为既有 app: 的子键插入。若另起一个顶级 app:，YAML 重复键会使
+  #   整个 app 命名空间被后一段覆盖——正是下方 L293-301 事故注释记载的崩法（只增子键、不改父键行）；
+  # - 双命名空间不可互换（KP119）：starter 自动装配命名空间（spring 段内 ai: 下的 mcp: 分支）与自研
+  #   app.mcp.* 的语义、默认值、校验落点全不同。构件可得性实测：MCP 装配层构件离线仓**可得**
+  #   本代按模块 pom 在册决策**仍不引入 starter**（D220=A-74 改判备选A：装配面夺取、依赖闭包扩容、
+  #   零漂移证据失效三理由），故本文件不写该分支块，其命名空间全文保持 0 行
+  #   （G-4 尺=A-74 未过形态的断言口径）。
+  #
+  # 键位语义（本代自研键，非 starter 键位，不可与官方 starter 侧 server 系键互换）：
+  mcp:
+    # 三重阻塞开关之一：默认关。测试与演示显式打开；主应用启动不因此段改变行为。
+    enabled: ${D71_MCP_ENABLED:false}
+    # 本代仅允许 stdio；取其它值由 McpLocalConfigurationValidator 启动即 fail-fast。
+    transport: ${D71_MCP_TRANSPORT:stdio}
+    server:
+      name: ${D71_MCP_SERVER_NAME:d71-local-server}
+      version: ${D71_MCP_SERVER_VERSION:1.0.0}
+      instructions: ${D71_MCP_INSTRUCTIONS:}
+      # 20000ms 沿用官方 1.1 文档 request-timeout 默认值；只约束本代自研键。
+      request-timeout-ms: ${D71_MCP_TIMEOUT_MS:20000}
+      # D150 实测：本开关开/关对未知工具行为无差异（SDK 话术为固定串），故默认 false 且不作行为断言。
+      strict-tool-name-validation: ${D71_MCP_STRICT:false}
+    client:
+      # manual=仅由演示/测试显式起子进程；本代禁自动拉起，避免主应用启动即派生进程。
+      launch: ${D71_MCP_CLIENT_LAUNCH:manual}
+      # 空=回落 ProcessHandle.current() 所在 JVM（见 McpLocalClient#currentJavaExecutable）。
+      java-executable: ${D71_MCP_JAVA:}
+      command: ${D71_MCP_SERVER_COMMAND:}
+      args: ${D71_MCP_SERVER_ARGS:}
+      # 客户端 5 键（任务书 §7.1；全默认值与既有硬编码行为等价，缺省零新增面）：
+      # 单请求超时。值域 [1000, server.request-timeout-ms)——C3 硬尺 client<server，越界 validate() 拒启；
+      # env 双形态（长键文档态/短键主形态，relaxed binding 不支持连字符 env 名，显式嵌套兜双）。
+      request-timeout-ms: ${D71_MCP_CLIENT_REQUEST_TIMEOUT_MS:${D71_MCP_CLIENT_TIMEOUT_MS:12000}}
+      # 握手超时。值域 [1000, request-timeout-ms]——initialize 慢于单请求上限属配置错误。
+      initialization-timeout-ms: ${D71_MCP_CLIENT_INIT_TIMEOUT_MS:12000}
+      # 子进程就绪等待上限（McpClientDiagnostics#waitForReadiness 消费；C5 拒启形态快速暴露）。
+      spawn-wait-ms: ${D71_MCP_CLIENT_SPAWN_WAIT_MS:5000}
+      # true 才注册 toolsChangeConsumer（C6）；默认关=零新增监听面（A-76 推荐形态）。
+      tools-list-changed-enabled: ${D71_MCP_CLIENT_TOOLS_CHANGED_ENABLED:false}
+      # true 才允许对话侧经 MCP 回环；须 device-tool.enabled=true 同开，否则 validate 拒启（§9.3-3）。
+      dialog-bridge-enabled: ${D71_MCP_CLIENT_BRIDGE_ENABLED:false}
+    #「暴露设备查询 MCP Tool」键位（任务书 §7.2；键-码一致性由守卫逐条互证）：
+    # 本代最小暴露——默认关闭时 MCP 只注册 1 件工具（one_line_runtime_status），行为与 D56 完全一致；
+    # 开启需经 McpLocalServer#start 四参重载显式传入已装配的委派件（D183 装配外移；
+    # 三/四参开启态缺委派件一律拒启，不做静默降级）。
+    # env 双键等值形态（任务书 G-6 逐字）：D71_MCP_DEVICE_TOOL_* 与 D71_MCP_* 任一注入均生效
+    # （Spring relaxed 绑定不支持连字符 env 名，故显式嵌套列双形态；主形态为短键）。
+    device-tool:
+      enabled: ${D71_MCP_DEVICE_TOOL_ENABLED:${D71_MCP_DEVICE_ENABLED:false}}
+      # 演示用带外绑定通道②（§3.3）；生产形态走装配时绑定通道①（McpPrincipalBinding.of），留空即不生效。
+      bind-user-id: ${D71_MCP_DEVICE_TOOL_BIND_USER_ID:${D71_MCP_BIND_USER_ID:}}
+      bind-tenant-id: ${D71_MCP_DEVICE_TOOL_BIND_TENANT_ID:${D71_MCP_BIND_TENANT_ID:}}
+      bind-session-id: ${D71_MCP_DEVICE_TOOL_BIND_SESSION_ID:${D71_MCP_BIND_SESSION_ID:}}
+    # 「MCP 资源/Prompt 与工具边界」键位（任务书 §6.2；开关关闭态与 D57 逐帧恒等，§5.5）：
+    # 默认关闭——本代不扩大任何暴露面；开启须经 McpLocalServer 六参重载显式传入已装配的
+    # 委派件（承 D183 装配外移），缺件一律拒启，不做静默降级。
+    # env 双形态等值（长键文档态 / 短键主形态，Spring relaxed 绑定不支持连字符 env 名）。
+    resource:
+      enabled: ${D71_MCP_RESOURCE_ENABLED:${D71_MCP_RES_ENABLED:false}}
+      # 正文总长上限，与 FaultManualSearchTool.RESULT_BYTES_CAP 同值同源，越界即 fail-fast。
+      max-chars: ${D71_MCP_RESOURCE_MAX_CHARS:${D71_MCP_RES_MAX_CHARS:6000}}
+    prompt:
+      enabled: ${D71_MCP_PROMPT_ENABLED:${D71_MCP_PRMT_ENABLED:false}}
+    # 「MCP 工具与原生工具对照」键位（需求 R1；默认关闭态与 D61 终态逐帧恒等，DoD-2 锚）：
+    # 本段只新增 native-tools 子层，父键行 "    prompt:" 与 "  ai:" 本体禁改名禁缩进变动
+    #   （前代曾因新增段时改写父键行致 app.pgvector.* 命名空间整体消失、启动即崩）。
+    # 装配纪律承 D183：开启须经 McpLocalServer 七参 start 传入已装配的门面集合，
+    #   缺集合即拒启（禁降级为「清单里少几支但启动不报错」的静默形态）；
+    #   关闭态而装配方仍传集合同样拒启（子开关关而委派件在场属静默组合，对齐 §7.2-3）。
+    # 在册工具名的唯一真值源是 ToolDescriptor，本文件不写工具名清单（禁第二副本）。
+    native-tools:
+      # 总闸。false＝MCP 只暴露既有面（one_line_runtime_status ＋ 可选 device-tool），行为与 D61 恒等。
+      enabled: ${MCP_NATIVE_TOOLS_ENABLED:${D71_MCP_NATIVE_TOOLS_ENABLED:false}}
+      # 三态开关已关的工具（app.tool.t3/t4/t5.enabled、app.ticket.draft.enabled）是否也写进 tools/list。
+      # 默认 false＝不注册：跨进程协议下暴露一支必然回 DISABLED 的工具属假能力（裁决 C）。
+      expose-disabled: ${MCP_NATIVE_TOOLS_EXPOSE_DISABLED:false}
+      # 在册名白名单。空表＝按总闸暴露全部在册；非空＝精确匹配（禁前缀/通配），拼错名 validate 即拒启。
+      allowlist: ${MCP_NATIVE_TOOLS_ALLOWLIST:}
+  ai:
+    # 运行模式，由环境变量 AI_MODE 控制：mock（默认，离线确定性返回、零外网请求）| deepseek（真实调用）。
+    mode: ${AI_MODE:mock}
+    # 模型名外置，统一用 AI_MODEL 注入，默认 deepseek-flash。
+    model: ${AI_MODEL:deepseek-flash}
+    # 模型服务基址外置，统一用 AI_BASE_URL 注入，可指向官方网关或私有代理。
+    base-url: ${AI_BASE_URL:https://api.deepseek.com}
+    # API 密钥外置，统一用 AI_API_KEY 注入；默认空，禁止硬编码真实密钥。
+    # mock 模式不读取该字段；deepseek 模式缺失/空白会在启动阶段明确失败，不静默回退。
+    api-key: ${AI_API_KEY:}
+    # 入参消息可调整长度上限，可用环境变量 AI_CHAT_MAX_LENGTH 覆盖。
+    max-message-length: ${AI_CHAT_MAX_LENGTH:2000}
+    # D14 新增：SSE 流式连接服务端超时（毫秒），超时取消上游订阅并关闭连接，可用 AI_STREAM_TIMEOUT_MS 覆盖。
+    stream-timeout-ms: ${AI_STREAM_TIMEOUT_MS:60000}
+    # D15_PLUS 新增：Prompt 模板 Redis 缓存（cache-aside，MySQL 始终为权威存储）。
+    prompt:
+      cache:
+        # 关闭后读请求全部直接回源 MySQL，写请求不再执行缓存失效
+        enabled: ${PROMPT_CACHE_ENABLED:true}
+        key-prefix: ${PROMPT_CACHE_KEY_PREFIX:d15f:prompt:tpl:}
+        null-key-suffix: ":null"
+        # 正常副本 TTL 30 分钟，命中滑动续期；空值标记 60 秒，抑制缓存穿透
+        ttl-seconds: ${PROMPT_CACHE_TTL_SECONDS:1800}
+        null-ttl-seconds: ${PROMPT_CACHE_NULL_TTL_SECONDS:60}
+    # D15_PLUS 新增：多轮会话 Redis 短期存储，滑动 TTL，到期自动回收。
+    # D17 说明：主链路会话权威存储已切换为 MySQL（chat_session/chat_message），
+    # 该 Redis 配置与 ConversationMemory 组件保留但不进入主链路，仅作学习资产与兼容参考。
+    conversation:
+      redis:
+        key-prefix: ${CONV_KEY_PREFIX:d15f:conv:}
+        ttl-seconds: ${CONV_TTL_SECONDS:1800}
+    # ------------------------------------------------------------------
+    # D17 新增：对话历史（Chat History）与上下文窗口（Context Window）。
+    # 历史完整落 MySQL；窗口按消息条数选取（非 Token 预算），仅 COMPLETED 消息进入模型请求。
+    # ------------------------------------------------------------------
+    history:
+      # 单次模型请求携带的最近历史消息条数，可用环境变量 AI_CONTEXT_WINDOW_MESSAGES 覆盖。
+      context-window-messages: ${AI_CONTEXT_WINDOW_MESSAGES:10}
+      # 历史查询默认分页大小，上限 100。
+      default-page-size: ${AI_HISTORY_PAGE_SIZE:20}
+      # 开发身份请求头（无认证项目的归属标识，非生产鉴权）。
+      dev-user-header: X-Dev-User
+      default-owner: dev-user
+      title-max-length: 50
+    # ------------------------------------------------------------------
+    # D16 新增：思考模式（Thinking Mode）。
+    # 经核验 Spring AI 1.1.8 的 DeepSeek 请求体无 thinking/reasoning_effort 字段，
+    # 思考开关通过按请求切换 reasoner 模型实现；reasoning_effort 入参由服务端显式拒绝。
+    # ------------------------------------------------------------------
+    thinking:
+      # 思考模式实际使用的推理模型，客户端无法通过请求 DTO 指定任意模型名
+      reasoner-model: ${DEEPSEEK_REASONER_MODEL:deepseek-reasoner}
+    # ------------------------------------------------------------------
+    # D16 新增：最小知识检索（classpath 语料 + 确定性关键词评分，非向量库）。
+    # ------------------------------------------------------------------
+    knowledge:
+      # 单次请求最多组装的引用来源数
+      max-sources: ${AI_KNOWLEDGE_MAX_SOURCES:3}
+      # 种子语料 classpath 位置
+      corpus-location: knowledge/equipment-fault-corpus.json
+      # R03-03：封闭值域——未知取值启动 fail-fast（KnowledgeProperties.validate，禁静默降级 corpus 冒充）。
+      # corpus=离线确定性辅助链（仅测试/离线配置）；正式 RAG 验收配置必须显式
+      #D71_TOOL_KB_SOURCE=rag_vector_store 且 ACCESS_ENABLED=true（01 §配置矩阵，任务书 R03 §6.3）。
+      # 模型不可见不可传（T2 Schema additionalProperties=false）。
+      tool-data-source: ${D71_TOOL_KB_SOURCE:corpus}
+    # ------------------------------------------------------------------
+    # 新增：文档导入（服务端校验、去重、基础解析）。
+    # 与容器 multipart 限制分层；这里的限制在服务内独立生效，可环境变量覆盖。
+    # ------------------------------------------------------------------
+    document:
+      max-file-size-bytes: ${DOCUMENT_MAX_FILE_SIZE_BYTES:2097152}
+      charset: ${DOCUMENT_CHARSET:UTF-8}
+      title-max-length: 200
+      allowed-extensions:
+        - txt
+        - md
+        - pdf
+      allowed-content-types:
+        - text/plain
+        - text/markdown
+        - application/pdf
+      # ------------------------------------------------------------------
+      # 新增：表格结构化抽取分支（独立于正文文本处理器，解耦红线）。
+      # enabled=false 时导入钩子整体旁路（零表写，回归零差异口径，H1）。
+      # ocr.enabled 恒默认 false：无 OCR 引擎（H3 熔断红线），true 亦不产生行为，
+      # 仅接口占位——图片表格诚实标注 IMAGE_TABLE_NOT_PARSED。
+      # ------------------------------------------------------------------
+      table:
+        enabled: ${DOCUMENT_TABLE_ENABLED:true}
+        ocr:
+          enabled: ${DOCUMENT_TABLE_OCR_ENABLED:false}
+    # ------------------------------------------------------------------
+    # 新增：文本清洗与可配置 Chunk 切分。
+    # 长度单位固定为 UTF-16 code unit（字符长度，非 Token）；配置与算法分离。
+    # ------------------------------------------------------------------
+    chunk:
+      # 固定长度切分目标大小（UTF-16 字符），可用 CHUNK_SIZE 覆盖
+      chunk-size: ${CHUNK_SIZE:500}
+      # 相邻 Chunk 重叠长度，必须严格小于 chunk-size，可用 CHUNK_OVERLAP 覆盖
+      chunk-overlap: ${CHUNK_OVERLAP:100}
+      # 最小 Chunk 长度，末尾不足则并入上一块
+      min-chunk-size: ${CHUNK_MIN_SIZE:50}
+      # 结构切分最大 Chunk 长度，超长段落据此二次切分
+      max-chunk-size: ${CHUNK_MAX_SIZE:1000}
+      # 语义边界保护容差，在该范围内优先换行/空格切点
+      boundary-tolerance: ${CHUNK_BOUNDARY_TOLERANCE:100}
+      # 是否合并连续短段落
+      merge-short-blocks: ${CHUNK_MERGE_SHORT:true}
+      # 长度单位口径（固定，不允许改为 Token）
+      length-unit: UTF16_CODE_UNIT
+    # ------------------------------------------------------------------
+    # 复核：Embedding 显式配置（与 LocalHashingEmbeddingModel 真实输出一致）。
+    # 环境基线统一为 384 维：模型真实输出 / 配置 / vectorSpaceId / 正式表 vector(384) 四者必须一致；
+    # 字符长度不等于 Token，向量距离默认 COSINE。
+    # ------------------------------------------------------------------
+    embedding:
+      enabled: ${EMBEDDING_ENABLED:true}
+      provider: ${EMBEDDING_PROVIDER:local}
+      model: ${EMBEDDING_MODEL:local-hashing-embedding}
+      model-version: ${EMBEDDING_MODEL_VERSION:local-v1}
+      dimensions: ${EMBEDDING_DIMENSIONS:384}
+      max-input-length: ${EMBEDDING_MAX_INPUT_LENGTH:8192}
+      distance-metric: ${EMBEDDING_DISTANCE:COSINE}
+    # ------------------------------------------------------------------
+    # 新增：模型调用韧性（异常分类 + 超时 + 有限重试的单一责任层）。
+    # 同步/流式共用此配置；仅对确认可重试的失败重试，首片段后流式不重放。
+    # ------------------------------------------------------------------
+    resilience:
+      # 建连（含 TLS 握手）超时
+      connect-timeout: ${MODEL_CONNECT_TIMEOUT:3s}
+      # 读取超时（两次数据之间的等待上限）
+      read-timeout: ${MODEL_READ_TIMEOUT:30s}
+      # 一次逻辑调用（含全部重试）总墙钟上限
+      total-deadline: ${MODEL_TOTAL_DEADLINE:60s}
+      # 流式两个分片之间的空闲超时
+      stream-idle-timeout: ${MODEL_STREAM_IDLE_TIMEOUT:30s}
+      # 总尝试次数（含首次），默认 2 = 最多重试 1 次，取值 1~5
+      max-attempts: ${MODEL_MAX_ATTEMPTS:2}
+      # 读取超时是否允许重试：默认关闭（请求已发送、结果不确定）
+      retry-on-read-timeout: ${MODEL_RETRY_ON_READ_TIMEOUT:false}
+      backoff:
+        # 首次退避基数
+        initial: ${MODEL_BACKOFF_INITIAL:200ms}
+        # 退避增长倍率
+        multiplier: ${MODEL_BACKOFF_MULTIPLIER:2.0}
+        # 单次退避上限
+        max-interval: ${MODEL_BACKOFF_MAX_INTERVAL:5s}
+        # 抖动因子（0~1）
+        jitter-factor: ${MODEL_BACKOFF_JITTER:0.2}
+    # ================= 新增：可插拔 rerank 精排实验分支（任务书 H2/P2） =================
+    # 三重默认关闭：enabled 缺省 false（无 matchIfMissing，缺席=Bean 全套不装配=零差异，H1）；
+    # strategy=remote 还须 remote.enabled=true（RERANK_REMOTE_ENABLED 显式注入）才算授权远程臂；
+    # api-key 仅环境变量 DASHSCOPE_API_KEY（H9 零硬编码零日志零提交）。rerank 参数口径：沿承前代冻结值，其原始件 D56 期真值已不可重建（F-37 实测命中 0），登记于本代状态件偏差册（D184/A-67）。
+    rag:
+      rerank:
+        enabled: ${RERANK_ENABLED:false}
+        strategy: ${RERANK_STRATEGY:noop}
+        # 输出上限截断臂（A3）；0=纯重排不截断（集合不变性守卫，D2/§3.1）
+        max-output: ${RERANK_MAX_OUTPUT:0}
+        remote:
+          enabled: ${RERANK_REMOTE_ENABLED:false}
+          api-key: ${DASHSCOPE_API_KEY:}
+          model: gte-rerank-v2
+          # D-EX8: SDK 2.23.6 TextReRank 构造缺陷(NPE)，A2 通道改原生 REST 端点直连
+          base-url: ${DASHSCOPE_RERANK_BASE_URL:https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank}
+          connect-timeout-ms: ${RERANK_CONNECT_TIMEOUT_MS:3000}
+          read-timeout-ms: ${RERANK_READ_TIMEOUT_MS:5000}
+          per-doc-token-limit: ${RERANK_PER_DOC_TOKEN_LIMIT:4000}
+          request-token-limit: ${RERANK_REQUEST_TOKEN_LIMIT:30000}
+          token-char-divisor: ${RERANK_TOKEN_CHAR_DIVISOR:1.3}
+          budget-max-calls: ${RERANK_BUDGET_MAX_CALLS:400}
+          budget-max-tokens: ${RERANK_BUDGET_MAX_TOKENS:2000000}
+          budget-max-cny: ${RERANK_BUDGET_MAX_CNY:5.0}
+          price-cny-per-million-tokens: 0.8
+  # D13 新增：AOP 请求/响应访问日志。敏感字段/头脱敏关键字默认值在 AccessLogProperties 中维护。
+  access-log:
+    # 总开关，可用环境变量 ACCESS_LOG_ENABLED=false 一键关闭（关闭后过滤器与切面均不装配）。
+    enabled: ${ACCESS_LOG_ENABLED:true}
+    # 承载 requestId 的请求/响应头名称。
+    request-id-header: X-Request-Id
+    # 单段正文最大字符数，超限截断并在日志中标注 truncated=true。
+    max-payload-length: 2048
+    # 不打印访问日志的路径（Ant 风格），requestId 仍正常透传。
+    exclude-paths:
+      - /error
+      - /favicon.ico
+      # D14：SSE 异步流式响应不能被请求/响应缓存包装器缓冲，否则增量无法实时推送且过滤器提前收尾会截断流，
+      # 因此整条路径跳过正文缓存过滤器；TraceIdFilter 独立生效，requestId 照常生成与回写。
+      - /api/v1/ai/chat/stream
+  # 新增：模型调用可观测性（脱敏终态记录、单调时钟延迟、真实 usage 提取）。
+  model-observability:
+    # 总开关，可用环境变量 MODEL_OBSERVABILITY_ENABLED=false 关闭（不影响 TraceIdFilter 与访问日志）。
+    enabled: ${MODEL_OBSERVABILITY_ENABLED:true}
+    # 是否记录首 Chunk 延迟；仅在流确实发射过分片时才写出，否则字段缺省。
+    record-time-to-first-chunk: ${MODEL_RECORD_TTFT:true}
+  # ------------------------------------------------------------------
+  # 新增：工具执行体开关面。C-5/D6——T3 query_maintenance_ticket 执行体默认禁用，
+  # 三态语义：环境变量未设或 false=DISABLED 显式回断（禁静默空）；true=启用（须用户授权）。
+  # 装配 Bean 存在性≠启用（ToolRegistry T3 Bean 恒常装配，开关唯一裁决在执行体）。
+  # 追加 T4/T5 同型三态。新键名按 H12 命名令不带代际号（TOOL_T4_ENABLED/TOOL_T5_ENABLED），
+  # 与既有D71_TOOL_T3_ENABLED 的风格差异属规则切换期必然结果，登记于本代状态件偏差册（D184/A-67，D13 原始件悬空指路已裁），
+  # 禁为求统一回改既有键。R2 族（T3+T4+T5）同轮合计子上限 ≤3（D9/D14，两闸预算口径）。
+  # ------------------------------------------------------------------
+  tool:
+    t3:
+      enabled: ${D71_TOOL_T3_ENABLED:false}
+    t4:
+      enabled: ${TOOL_T4_ENABLED:false}
+    t5:
+      enabled: ${TOOL_T5_ENABLED:false}
+    # ------------------------------------------------------------------
+    # H17/H18 新增：并发在飞上限与链级工具墙钟预算（ 两个真实缺口的配置注入面）。
+    # 键名按 H12 命名令**不带代际号**；缺省值唯一真值源在代码常量，此处只做注入与覆盖。
+    #   max-inflight      缺省 4 = maxToolCallsPerTurn 同源（禁在本文件另立第二个数字，H16）。
+    #   max-wall-ms       链级工具墙钟总额，由 D45 冻结参数推导：
+    #                     totalDeadline 60000 − modelTurnReservedMs 30000 = 30000 可用，
+    #                     可达最坏组合 3*R2(8000) + 1*R1(5000) = 29000，故取 29000（对 60000 余 1000，H18）。
+    #   max-wall-ms=0     语义为「链级闸不启用」，保持上一代行为恒等——非「预算 0 全拒」。
+    # ------------------------------------------------------------------
+    concurrency:
+      max-inflight: ${TOOL_CONCURRENCY_MAX_IN_FLIGHT:4}
+    chain:
+      max-wall-ms: ${TOOL_CHAIN_MAX_WALL_MS:29000}
+  # ------------------------------------------------------------------
+  # 新增：pgvector 独立连接与正式向量表（与 MySQL 主数据源隔离）。
+  # 密码通过环境变量 PG_VECTOR_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。
+  # ------------------------------------------------------------------
+  # T6 工单草稿面（H25：窗口参数默认值全仓唯一落点，源码内禁第二处数字副本）
+  # 键名走无代际号形态，原因见偏差 D37；开关默认 false（写面工具须显式授权才启）
+  ticket:
+    draft:
+      enabled: ${TICKET_DRAFT_ENABLED:false}
+      window-seconds: ${TICKET_DRAFT_WINDOW_SECONDS:3600}
+    # ------------------------------------------------------------------
+    # 人工裁决面（本代 R1/R2/R3；键名无代际号，沿用偏差 D37 口径）
+    # ttl-seconds：待裁决草稿的可裁决时长，过期为读时派生态、不落库（禁在此之外再存一份数字）
+    # audit-required：true=审计写失败即回滚裁决（缺省，权责凭证语义）；
+    #                 false=显式降级，审计失败仅 WARN、裁决保留——仅供故障注入双向可测，生产禁置 false
+    # 注意：本段只新增 approval 子层，父键行 "  ticket:" 本体禁改名禁缩进变动
+    #      （前代曾因新增段时改写父键行致 app.pgvector.* 命名空间整体消失、启动即崩）。
+    # ------------------------------------------------------------------
+    approval:
+      ttl-seconds: ${TICKET_APPROVAL_TTL_SECONDS:86400}
+      audit-required: ${TICKET_APPROVAL_AUDIT_REQUIRED:true}
+  # 【修复｜P0-CFG-1】下列 11 个键自 起被误挂在 app.ticket 之下：
+  #   新增 ticket 段时把原父键行 "  pgvector:" 整行改名成 "  ticket:"，子键未动，
+  #   致 app.pgvector.* 命名空间整体消失，PgVectorStoreProperties(prefix="app.pgvector")
+  #   绑不到值 → @PostConstruct validate() 因 password 回落默认 "" 抛异常 → 应用启动失败。
+  #   现恢复原命名空间（D50 L281-294 的键序与占位符原样，仅 table 默认值保留  的 d71_vector_store）。
+  pgvector:
+    enabled: ${PGVECTOR_ENABLED:true}
+    host: ${PGVECTOR_HOST:192.168.200.153}
+    port: ${PGVECTOR_PORT:5432}
+    database: ${PGVECTOR_DATABASE:spring_ai}
+    username: ${PGVECTOR_USER:postgres}
+    # 真实密码只通过环境变量 PG_VECTOR_PASSWORD 注入，默认留空；缺失时启动校验 fail-fast，
+    # 禁止把真实口令写进配置文件或提交 Git。
+    password: ${PG_VECTOR_PASSWORD:}
+    schema: ${PGVECTOR_SCHEMA:public}
+    table: ${PGVECTOR_TABLE:d71_vector_store}
+    initialize-schema: ${PGVECTOR_INIT_SCHEMA:true}
+    max-document-batch-size: ${PGVECTOR_BATCH_SIZE:10000}
+    maximum-pool-size: ${PGVECTOR_POOL_SIZE:5}
+  # ------------------------------------------------------------------
+  # 新增：one_ 轨阿里百炼远程 Embedding（与 local 轨 app.ai.embedding 完全独立）。
+  # 默认关闭：enabled=false 时应用与骨架行为一致、零远程调用；
+  # 开启须注入 ONE_EMBEDDING_ENABLED=true + ONE_EMBEDDING_DIMENSIONS=1024（P0 冻结值）。
+  # 密钥/地址只经环境变量注入，禁止硬编码；dimensions 上限 2000 为 HNSW vector 红线。
+  # ------------------------------------------------------------------
+  one:
+    embedding:
+      enabled: ${ONE_EMBEDDING_ENABLED:false}
+      provider: ${ONE_EMBEDDING_PROVIDER:bailian}
+      model: ${ONE_EMBEDDING_MODEL:qwen3.7-text-embedding}
+      model-version: ${ONE_EMBEDDING_MODEL_VERSION:remote-v1}
+      base-url: ${BAILIAN_EMBEDDING_BASE_URL:}
+      api-key: ${DASHSCOPE_API_KEY:}
+      dimensions: ${ONE_EMBEDDING_DIMENSIONS:0}
+      max-batch: ${ONE_EMBEDDING_MAX_BATCH:16}
+      max-input-length: ${ONE_EMBEDDING_MAX_INPUT_LENGTH:8192}
+      distance-metric: COSINE
+      connect-timeout: ${ONE_MODEL_CONNECT_TIMEOUT:3s}
+      read-timeout: ${ONE_MODEL_READ_TIMEOUT:30s}
+      total-deadline: ${ONE_MODEL_TOTAL_DEADLINE:60s}
+      max-attempts: ${ONE_MODEL_MAX_ATTEMPTS:2}
+      retry-on-read-timeout: ${ONE_MODEL_RETRY_ON_READ_TIMEOUT:false}
+      initial-backoff-ms: ${ONE_MODEL_BACKOFF_INITIAL:200}
+      backoff-multiplier: ${ONE_MODEL_BACKOFF_MULTIPLIER:2.0}
+      max-backoff-ms: ${ONE_MODEL_BACKOFF_MAX:5000}
+      jitter-factor: ${ONE_MODEL_BACKOFF_JITTER:0.2}
+      send-dimensions-param: ${ONE_EMBEDDING_SEND_DIMENSIONS:false}
+    pgvector:
+      table: ${ONE_PGVECTOR_TABLE:one_d71_vector_store}
+      schema: ${ONE_PGVECTOR_SCHEMA:public}
+      initialize-schema: ${ONE_PGVECTOR_INIT_SCHEMA:true}
+      max-document-batch-size: ${ONE_PGVECTOR_BATCH_SIZE:10000}
+  # ------------------------------------------------------------------
+  # 新增：混合检索实验分支（关键词 BM25 + 向量 + RRF 融合）。
+  # H2 硬契约：默认关闭（无 matchIfMissing）；关闭时 hybrid 全套 Bean 不装配、零行为差异。
+  # H1 硬契约：本段为 application.yml 唯一追加改动，不触碰任何既有行；
+  # 倒排只读加载 PG d71_vector_store（零 DDL 零写入），规范指纹不等即 CORPUS_DRIFT fail-fast。
+  # 参数与 docs/evidence/D56/hybrid/probe/hybrid-params.json 冻结值一一对应（H6 禁事后调参；沿承）。
+  # ------------------------------------------------------------------
+  hybrid:
+    enabled: ${HYBRID_ENABLED:false}
+    feature-subset: [w, g]
+    bm25-k1: 1.2
+    bm25-b: 0.75
+    rrf-k: 60
+    candidate-top-n: 10
+    schema: ${HYBRID_PG_SCHEMA:public}
+    table: ${HYBRID_PG_TABLE:d71_vector_store}
+    expected-collection-fingerprint: ${HYBRID_EXPECTED_FINGERPRINT:10fc69d5c9c3fd088b98578d74278135b1c04b7cd8b29b361b4c983926567af9}
+
+  # ------------------------------------------------------------------
+  # 知识权限与元数据过滤（access 包，冻结于 probe/access-params.json）
+  # H2：enabled 默认 false——缺省时 access 全套 Bean 不装配、过滤器不拦截，
+  #     检索/会话/raw 端点与引入前逐字节一致（C05 证明）。
+  # 取证矩阵经环境变量 ACCESS_ENABLED=true 启动注入（不落盘、不入 Git 修改）。
+  # H9：本节零密钥；Bearer 凭据只存 MySQL one_auth_principal（SHA-256 哈希， H12 命名令），
+  #     明文仅在 docs/temp_docs/D56/auth/fixture-tokens.json 夹具（禁提交；零夹具 DML，A-62 全内存）。
+  # ------------------------------------------------------------------
+  access:
+    enabled: ${ACCESS_ENABLED:false}
+    token-header: Authorization
+    bearer-prefix: "Bearer "
+    wildcard-sentinel: "*"
+    public-paths:
+      - /error
+    deny-code: 4030
+    deny-message: 认证缺失、无效或已过期，请携带有效 Bearer 凭据重试
+
+  # ------------------------------------------------------------------
+  # 追加：向量索引治理开关（仅新增键；既有 vector-index 参数沿用
+  # VectorIndexProperties 代码默认值，不在此展开，H1 零触碰既有行）。
+  # H2：fault-injection 与 sync-retry 均默认 false、无 matchIfMissing——
+  #     主 profile 永不装配（C18/熔断#6）；矩阵/取证经环境变量启动注入切换，
+  #     不落盘修改本文件（D39 ACCESS_ENABLED 先例）。
+  # 审计面：随 app.access.enabled 门禁（AdminAuditService 同条件装配），
+  #     无独立开关——disabled 开发态零审计写入（H1 零差异）。
+  #     N=第 N 次调用抛一次 SIMULATED_PG_CONNECTION_LOST）。
+  # 参数冻结：docs/evidence/D56/probe/sync-params.json（fail-* 0=禁用，零触点沿承）。
+  # ------------------------------------------------------------------
+  vector-index:
+    # E2 取证形态：分批入库中途失败需小批次；默认 100=代码原默认，主 profile 零行为变化
+    batch-size: ${VECTOR_INDEX_BATCH_SIZE:100}
+    fault-injection:
+      enabled: ${FAULT_INJECTION_ENABLED:false}
+      fail-add-attempt: ${FAULT_INJECTION_ADD_ATTEMPT:0}
+      fail-delete-attempt: ${FAULT_INJECTION_DELETE_ATTEMPT:0}
+    sync-retry:
+      enabled: ${SYNC_RETRY_ENABLED:false}
+      scan-interval-ms: ${SYNC_RETRY_SCAN_INTERVAL_MS:60000}
+      initial-delay-ms: ${SYNC_RETRY_INITIAL_DELAY_MS:10000}
+  # ------------------------------------------------------------------
+  # 工作流执行记录持久化（本代 D71 R1；键名无代际号，沿用偏差 D37 口径）
+  # 数字唯一落点在此：WorkflowExecutionProperties 与注释内均不留第二份字面量副本。
+  # max-event-rows：单链最多保留多少条生效事件行（含 REG: 登记行）。
+  #                 超限后不再写事件行，但推进照走——留痕完整性由
+  #                 「事件行数 < version + 1」现算自证，不额外建标记列（取舍 K-3）。
+  # history-read-limit：history() 单次最多重建的快照数；须 <= max-event-rows，
+  #                     否则 WorkflowExecutionSettings 校验直接拒绝（两尺方向须一致）。
+  # unfinished-scan-limit：恢复扫描一次最多取多少条非终态记录（防全表扫）。
+  # stale-after-seconds：非终态记录超过该年龄，恢复层只报告 STALE_EXPIRED、
+  #                      不自动重放（方向同 ticket.approval.ttl-seconds：
+  #                      挂太久的事不该被一次重启悄悄推下去）。
+  # 注意：本段只在 app: 之下新增 workflow-execution 一层，禁改动任何既有父键行本体
+  #      （前代曾因新增段时改写父键行致命名空间整体消失、启动即崩）。
+  # ------------------------------------------------------------------
+  workflow-execution:
+    max-event-rows: ${WORKFLOW_EXECUTION_MAX_EVENT_ROWS:256}
+    history-read-limit: ${WORKFLOW_EXECUTION_HISTORY_READ_LIMIT:256}
+    unfinished-scan-limit: ${WORKFLOW_EXECUTION_UNFINISHED_SCAN_LIMIT:200}
+    stale-after-seconds: ${WORKFLOW_EXECUTION_STALE_AFTER_SECONDS:86400}
+
+
+
