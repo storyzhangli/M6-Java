@@ -2,6 +2,7 @@ package com.zl.d71.flow;
 
 import com.zl.d71.approval.TicketApprovalService;
 import com.zl.d71.approval.flow.ApprovalFlowOutcome;
+import com.zl.d71.approval.flow.ApprovalSuspensionProbe; // 骨架 S-1 修复：显式单类型导入，优先于同包空壳文件（见 D71-迭代任务书 §三 S-1）
 import com.zl.d71.statemachine.StateEventKind;
 import com.zl.d71.workflow.NodeOutcome;
 import com.zl.d71.workflow.WorkflowNode;

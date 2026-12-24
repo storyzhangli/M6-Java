@@ -315,7 +315,14 @@ class ApprovalFlowGuardTest {
     @DisplayName("G-14 尺自身有效：测试包件数与 @Test 总数达线，主包代码体非空")
     void scaleOfRulerItself() {
         List<String> testFiles = ApprovalFlowSourceScan.fileNames(ApprovalFlowSourceScan.testRoot());
-        assertEquals(10, testFiles.size(), "本代测试面应为 8 个用例类＋2 个支撑件: " + testFiles);
+        // 骨架 S-2 修复（见 D71-迭代任务书 §三）：迁移把桥接件 ApprovalSuspensionProbe 一并落进本包，
+        // 而该件在本包已被顶格注释为零类型声明的空壳（真实桥接件在 approval.flow 包在册）。
+        // 尺数由 10 改为 11，并显式钉住第 11 件「必须是空壳」——这不是放宽尺，是把遗留形态做成在册事实。
+        assertEquals(11, testFiles.size(), "本代测试面应为 8 个用例类＋2 个支撑件＋1 个桥接空壳件: " + testFiles);
+        assertTrue(testFiles.contains("ApprovalSuspensionProbe.java"), "桥接空壳件须在册可核");
+        String shell = ApprovalFlowSourceScan.read(ApprovalFlowSourceScan.testRoot(), "ApprovalSuspensionProbe.java");
+        assertFalse(shell.lines().anyMatch(line -> line.startsWith("public final class")),
+                "本包桥接件须保持零类型声明，否则与 approval.flow 侧同名件冲突");
         String testCode = ApprovalFlowSourceScan.testCode();
         int tests = 0;
         Matcher m = Pattern.compile("@Test").matcher(testCode);

@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS one_workflow_execution_event
 --   DROP TABLE IF EXISTS one_workflow_execution_event;
 --   DROP TABLE IF EXISTS one_workflow_execution;
 -- 数据清理（保留表结构，仅撤演示数据）：
---   DELETE FROM one_workflow_execution_event WHERE record_id LIKE 'DEMO-D70-%';
---   DELETE FROM one_workflow_execution       WHERE record_id LIKE 'DEMO-D70-%';
---   -- 演示记录一律带 DEMO-D70- 前缀，便于与真实链隔离；禁无 WHERE 清表。
+--   DELETE FROM one_workflow_execution_event WHERE record_id LIKE 'DEMO-D71-%';
+--   DELETE FROM one_workflow_execution       WHERE record_id LIKE 'DEMO-D71-%';
+--   -- 演示记录一律带 DEMO-D71- 前缀，便于与真实链隔离；禁无 WHERE 清表。
 -- -----------------------------------------------------------------------------

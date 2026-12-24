@@ -87,7 +87,14 @@ public final class DeviceIssueWorkflow {
     public WorkflowRun start(WorkflowRequest request, AgentProposal proposal) {
         Objects.requireNonNull(request, "request");
         AgentProposal agent = proposal == null ? AgentProposal.empty() : proposal;
-        WorkflowRun run = newRun(request);
+        Launch launch = newRun(request);
+        if (launch.reused()) {
+            // 幂等命中的实例已是既有结论（多数为终态）：必须整段短路返回，
+            // 否则下面的 record 会撞上「终态禁追加执行」硬闸——同锚重放这一
+            // 最普通的客户端行为会变成异常（D71 评测集 W07 首轮暴露）。
+            return launch.run();
+        }
+        WorkflowRun run = launch.run();
 
         // 鉴权：唯一身份入口。缺可信身份即整链未达。
         WorkflowPorts.PrincipalResolution principal = ports.resolvePrincipal(request);
@@ -295,7 +302,11 @@ public final class DeviceIssueWorkflow {
         return evidenceTopK;
     }
 
-    private WorkflowRun newRun(WorkflowRequest request) {
+    /** 启动句柄：实例＋本次是否为幂等复用（复用即禁再推进节点迹）。 */
+    private record Launch(WorkflowRun run, boolean reused) {
+    }
+
+    private Launch newRun(WorkflowRequest request) {
         String runId = isBlank(request.runId()) ? "auto-" + request.epochSecond() : request.runId();
         long bucket = IdempotencyKeyFactory.windowBucket(request.epochSecond(), windowSeconds);
         // 锚位取窗口桶而非原始时刻：同窗口内重放收敛到同一实例，跨窗口才允许新实例，
@@ -308,7 +319,7 @@ public final class DeviceIssueWorkflow {
                 replayReplaced.incrementAndGet();
             } else {
                 replayReused.incrementAndGet();
-                return existing;
+                return new Launch(existing, true);
             }
         }
         if (runs.size() >= MAX_LIVE_RUNS) {
@@ -316,7 +327,7 @@ public final class DeviceIssueWorkflow {
         }
         WorkflowRun run = new WorkflowRun(instanceId, runId, WorkflowNode.first());
         runs.put(instanceId, run);
-        return run;
+        return new Launch(run, false);
     }
 
     private static NodeOutcome outcomeOfPrincipal(WorkflowPorts.PrincipalResolution p) {

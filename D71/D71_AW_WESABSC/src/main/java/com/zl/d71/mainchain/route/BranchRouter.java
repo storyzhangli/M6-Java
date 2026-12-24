@@ -166,8 +166,14 @@ public final class BranchRouter {
         if (!ROUTABLE_VERDICTS.contains(run.verdict())) {
             refused.incrementAndGet();
             routed.incrementAndGet();
+            // 链在阶段 1 就中止时 run.intent() 为空（未分类即无粗轴），而 RouteDecision
+            // 的 coarseIntent 位是硬闸必选项——直接把空值递下去会让「输入非法」这一
+            // 正常业务形态在生产路径上抛 NPE（D71 评测集 W14 首轮回放暴露）。
+            // 这里归一为 UNKNOWN：语义与链上「未分类」一致，且 branchOfIntent(UNKNOWN)
+            // 本就收敛到澄清支，不放行任何业务面。
+            ChainIntent coarse = run.intent() == null ? ChainIntent.UNKNOWN : run.intent();
             return RouteDecision.refusal(RouteOutcome.BLOCKED_CHAIN_PRECONDITION,
-                    branchOfIntent(run.intent()), ConfidenceLevel.LOW, run.intent(),
+                    branchOfIntent(coarse), ConfidenceLevel.LOW, coarse,
                     "ROUTE_CHAIN_" + run.verdict().name());
         }
         return decide(run.intent(), stage2ReasonCode(run), facts, auth, scope, binding);

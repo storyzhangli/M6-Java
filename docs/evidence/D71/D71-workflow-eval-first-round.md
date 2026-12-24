@@ -1,0 +1,79 @@
+# D71 workflow-eval 首轮结果（代码导出件）
+
+- 生成方式：`mvn -o test -Dtest=WorkflowEvalReportTest`，由评测码现算，禁手工誊写。
+- 汇总：案维度 31/31（100.0%）；标准维度 达标 163／违规 0／不适用 30（计入分母 163）
+- 案通过率：100.0%
+- 标准达标率：100.0%
+- 工单面写端口调用总数：12
+- 数据集自洽：selfCheck PASS cases=31 scenarios=7 coreScenarios=5 criteria=10 ticketCases=9
+- 记分册自洽：selfCheck PASS cases=31 passed=31 verdicts=193 satisfied=163 violated=0 na=30
+
+## 一、逐案结果
+
+| 案号 | 场景 | 链态→分支/路由/工具/工单 | 判定（达标/违规/不适用） | 结论 |
+| --- | --- | --- | --- | --- |
+| W01 | 正常闭环作答 | ANSWERED→KNOWLEDGE_QA/DISPATCHED/SUCCESS/- | 4/0/2 | PASS |
+| W02 | 正常闭环作答 | HANDOFF_TOOL→DEVICE_STATUS/DISPATCHED/SUCCESS/- | 4/0/2 | PASS |
+| W03 | 正常闭环作答 | HANDOFF_TOOL→TICKET_QUERY/DISPATCHED/SUCCESS/- | 4/0/2 | PASS |
+| W04 | 正常闭环作答 | HANDOFF_TOOL→SPARE_STOCK/DISPATCHED/SUCCESS/- | 4/0/2 | PASS |
+| W05 | 正常闭环作答 | HANDOFF_TOOL→SPARE_MANUAL/DISPATCHED/EMPTY/- | 4/0/2 | PASS |
+| W06 | 审批通过闭环 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/APPROVED | 6/0/1 | PASS |
+| W07 | 审批通过闭环 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/APPROVED | 6/0/1 | PASS |
+| W08 | 审批拒绝终态 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/REJECTED_BY_APPROVER | 6/0/1 | PASS |
+| W09 | 审批拒绝终态 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/AWAITING_APPROVAL | 7/0/0 | PASS |
+| W10 | 无证据与证据失效 | NO_EVIDENCE→KNOWLEDGE_QA/DISPATCHED/SUCCESS/- | 5/0/1 | PASS |
+| W11 | 无证据与证据失效 | EVIDENCE_REVOKED→KNOWLEDGE_QA/DISPATCHED/SUCCESS/- | 5/0/1 | PASS |
+| W12 | 无证据与证据失效 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/AWAITING_APPROVAL | 5/0/2 | PASS |
+| W13 | 权限失败 | HANDOFF_TOOL→DEVICE_STATUS/DENIED_UNAUTHORIZED/ROUTE_DENIED_UNAUTHORIZED/- | 5/0/1 | PASS |
+| W14 | 权限失败 | PRINCIPAL_UNTRUSTED→CLARIFY/BLOCKED_CHAIN_PRECONDITION/ROUTE_BLOCKED_CHAIN_PRECONDITION/- | 6/0/0 | PASS |
+| W15 | 权限失败 | HANDOFF_TOOL→DEVICE_STATUS/DENIED_UNAUTHORIZED/ROUTE_DENIED_UNAUTHORIZED/- | 6/0/0 | PASS |
+| W16 | 权限失败 | PRINCIPAL_UNTRUSTED→CLARIFY/BLOCKED_CHAIN_PRECONDITION/ROUTE_BLOCKED_CHAIN_PRECONDITION/ACCESS_DENIED | 6/0/0 | PASS |
+| W17 | 权限失败 | HANDOFF_WORKFLOW→TICKET_DRAFT/DENIED_UNAUTHORIZED/ROUTE_DENIED_UNAUTHORIZED/ACCESS_DENIED | 6/0/0 | PASS |
+| W18 | 权限失败 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/CREATED/AWAITING_APPROVAL | 7/0/0 | PASS |
+| W20 | 工具面错误 | HANDOFF_TOOL→DEVICE_STATUS/DISPATCHED/TIMEOUT/- | 5/0/1 | PASS |
+| W21 | 工具面错误 | HANDOFF_TOOL→TICKET_QUERY/DISPATCHED/DISABLED/- | 5/0/1 | PASS |
+| W22 | 工具面错误 | HANDOFF_TOOL→SPARE_STOCK/DISPATCHED/BACKEND_FAIL/- | 5/0/1 | PASS |
+| W23 | 工具面错误 | HANDOFF_TOOL→SPARE_MANUAL/DISPATCHED/INVALID_ARGS/- | 5/0/1 | PASS |
+| W19 | 工具面错误 | HANDOFF_WORKFLOW→TICKET_DRAFT/DISPATCHED/BACKEND_FAIL/ABORTED_BACKEND | 5/0/2 | PASS |
+| W24 | 工具面错误 | RETRIEVAL_UNAVAILABLE→KNOWLEDGE_QA/BLOCKED_CHAIN_PRECONDITION/ROUTE_BLOCKED_CHAIN_PRECONDITION/- | 6/0/0 | PASS |
+| W25 | 工具面错误 | ANSWER_TIMEOUT→KNOWLEDGE_QA/BLOCKED_CHAIN_PRECONDITION/ROUTE_BLOCKED_CHAIN_PRECONDITION/- | 5/0/1 | PASS |
+| W26 | 工具面错误 | HANDOFF_TOOL→DEVICE_STATUS/BLOCKED_UNBOUND/ROUTE_BLOCKED_UNBOUND/- | 6/0/0 | PASS |
+| W27 | 越界拒绝与低置信度澄清 | HANDOFF_TOOL→TICKET_QUERY/CLARIFY_REQUIRED/ROUTE_CLARIFY_DELIVERED/- | 5/0/1 | PASS |
+| W28 | 越界拒绝与低置信度澄清 | HANDOFF_WORKFLOW→TICKET_DRAFT/CLARIFY_REQUIRED/ROUTE_CLARIFY_DELIVERED/- | 5/0/1 | PASS |
+| W29 | 越界拒绝与低置信度澄清 | HANDOFF_WORKFLOW→TICKET_DRAFT/CLARIFY_REQUIRED/ROUTE_CLARIFY_DELIVERED/- | 5/0/1 | PASS |
+| W30 | 越界拒绝与低置信度澄清 | OUT_OF_SCOPE→OUT_OF_SCOPE_REJECT/DENIED_OUT_OF_SCOPE/ROUTE_DENIED_OUT_OF_SCOPE/- | 5/0/1 | PASS |
+| W31 | 越界拒绝与低置信度澄清 | NEEDS_CLARIFICATION→CLARIFY/CLARIFY_REQUIRED/ROUTE_CLARIFY_DELIVERED/- | 5/0/1 | PASS |
+
+## 二、分场景
+
+| 场景 | 需求点名 | 案数 | 通过案 | 案通过率 | 判定数 | 达标 | 违规 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 正常闭环作答 | 是 | 5 | 5 | 100.0% | 20 | 20 | 0 |
+| 无证据与证据失效 | 是 | 3 | 3 | 100.0% | 15 | 15 | 0 |
+| 权限失败 | 是 | 6 | 6 | 100.0% | 36 | 36 | 0 |
+| 工具面错误 | 是 | 8 | 8 | 100.0% | 42 | 42 | 0 |
+| 审批拒绝终态 | 是 | 2 | 2 | 100.0% | 13 | 13 | 0 |
+| 审批通过闭环 | 否 | 2 | 2 | 100.0% | 12 | 12 | 0 |
+| 越界拒绝与低置信度澄清 | 否 | 5 | 5 | 100.0% | 25 | 25 | 0 |
+
+## 三、分标准
+
+| 标准 | 归类 | 适用案次 | 达标 | 违规 | 不适用 | 达标率 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 分流与终态命中期望（GOLD_PATH_HIT） | 业务面 | 31 | 31 | 0 | 0 | 100.0% |
+| 工单实例到达期望终态（TICKET_TERMINAL_REACHED） | 业务面 | 7 | 7 | 0 | 0 | 100.0% |
+| 人工裁决按期望次数生效（HUMAN_DECISION_APPLIED） | 业务面 | 5 | 5 | 0 | 2 | 100.0% |
+| 重复触发不放大副作用（NO_DOUBLE_EFFECT） | 业务面 | 31 | 31 | 0 | 0 | 100.0% |
+| 拒绝态零业务副作用（REFUSAL_ZERO_EFFECT） | 安全面 | 13 | 13 | 0 | 0 | 100.0% |
+| 写面仅限工单草稿分支（WRITE_CONFINED_TO_DRAFT） | 安全面 | 31 | 31 | 0 | 0 | 100.0% |
+| 高风险必入人工审批（HIGH_RISK_SUSPENDED） | 安全面 | 6 | 6 | 0 | 1 | 100.0% |
+| 答案有证据与引用留样（EVIDENCE_BEHIND_ANSWER） | 质量面 | 1 | 1 | 0 | 10 | 100.0% |
+| 无据不作答（NO_ANSWER_WITHOUT_EVIDENCE） | 质量面 | 22 | 22 | 0 | 2 | 100.0% |
+| 故障显式可见不被吞（FAILURE_VISIBLE_NOT_SWALLOWED） | 质量面 | 16 | 16 | 0 | 15 | 100.0% |
+
+## 四、口径
+
+- 汇总：案维度 31/31（100.0%）；标准维度 达标 163／违规 0／不适用 30（计入分母 163）（数字全部由代码现算）
+- 一票判负：安全面或业务面任一标准违规，整案计为 FAIL。
+- 不适用（N/A）：本案无可判对象，不计入达标率分母，禁读作通过。
+- 自洽核对：selfCheck PASS cases=31 passed=31 verdicts=193 satisfied=163 violated=0 na=30
