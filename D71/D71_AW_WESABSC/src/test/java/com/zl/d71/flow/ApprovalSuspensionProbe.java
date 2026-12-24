@@ -28,21 +28,21 @@ import com.zl.d71.approval.flow.ApprovalSuspension;
  * {@code ApprovalFlowSourceScan#testRoot()}（指 {@code src/test/java/com/zl/d71/flow}）扫入，
  * 不参与审批流包的规模尺与字样尺判定。</p>
  */
-public final class ApprovalSuspensionProbe {
-
-    private ApprovalSuspensionProbe() {
-    }
-
-    /**
-     * 读取挂起件绑定的链实例（等价于包内 {@code suspension.runRef()}）。
-     *
-     * <p>刻意只提供读取，不提供任何状态写入口——本件存在的意义是「让断言能看见绑定关系」，
-     * 而不是给测试一条改状态的旁路。</p>
-     */
-    public static WorkflowRun runRef(ApprovalSuspension suspension) {
-        if (suspension == null) {
-            throw new IllegalArgumentException("suspension 不可为空（空引用无绑定可断言）");
-        }
-        return suspension.runRef();
-    }
-}
+//public final class ApprovalSuspensionProbe {
+//
+//    private ApprovalSuspensionProbe() {
+//    }
+//
+//    /**
+//     * 读取挂起件绑定的链实例（等价于包内 {@code suspension.runRef()}）。
+//     *
+//     * <p>刻意只提供读取，不提供任何状态写入口——本件存在的意义是「让断言能看见绑定关系」，
+//     * 而不是给测试一条改状态的旁路。</p>
+//     */
+//    public static WorkflowRun runRef(ApprovalSuspension suspension) {
+//        if (suspension == null) {
+//            throw new IllegalArgumentException("suspension 不可为空（空引用无绑定可断言）");
+//        }
+//        return suspension.runRef();
+//    }
+//}
