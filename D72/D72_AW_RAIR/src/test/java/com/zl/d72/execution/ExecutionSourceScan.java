@@ -31,6 +31,9 @@ final class ExecutionSourceScan {
     /** 本代测试源码目录（相对模块根）。 */
     private static final String TEST_DIR = "src/test/java/com/zl/d72/execution";
 
+    /** 整棵主源码树（相对模块根）。接线轮用它把「谁引用了本代件」的扫描面从本包扩到全包。 */
+    private static final String WHOLE_MAIN_DIR = "src/main/java/com/zl/d72";
+
     /** 建表草案（相对模块根）。 */
     static final String EXECUTION_DDL = "src/main/resources/db/schema-one-workflow-execution.sql";
 
@@ -189,5 +192,86 @@ final class ExecutionSourceScan {
             out.add(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line);
         }
         return out;
+    }
+
+    /** 整棵主源码树的根。 */
+    static File wholeMainRoot() {
+        return locate(WHOLE_MAIN_DIR, "整棵主源码树");
+    }
+
+    /**
+     * 整棵主源码树的 .java 件相对路径（递归，分隔符固定为 {@code /}，排序稳定）。
+     *
+     * <p>刻意不走 {@link #fileNames(File)}：那个尺在空目录上抛「尺无效」，
+     * 而全树递归遇到空子目录是常态，不应因此让整把尺失效。</p>
+     */
+    static List<String> wholeMainFilePaths() {
+        File root = wholeMainRoot();
+        List<String> paths = new ArrayList<>();
+        collectJava(root, "", paths);
+        if (paths.size() < 100) {
+            throw new IllegalStateException("主源码树件数异常偏少（" + paths.size()
+                    + "），疑为扫描面定位失败，尺无效: " + root.getPath());
+        }
+        Collections.sort(paths);
+        return paths;
+    }
+
+    private static void collectJava(File dir, String prefix, List<String> sink) {
+        File[] kids = dir.listFiles();
+        if (kids == null) {
+            throw new IllegalStateException("扫描目录不可读，尺无效: " + dir.getPath());
+        }
+        for (File f : kids) {
+            String rel = prefix.isEmpty() ? f.getName() : prefix + "/" + f.getName();
+            if (f.isDirectory()) {
+                collectJava(f, rel, sink);
+            } else if (f.getName().endsWith(".java")) {
+                sink.add(rel);
+            }
+        }
+    }
+
+    /**
+     * 全主源码树中「代码区提及 needle」的件（剥注释后判定，返回相对路径，排序稳定）。
+     *
+     * <p>接线轮的 W-02／W-03 改用本方法：把装配藏在 {@code execution} 包外<b>不再等于绕过尺</b>。
+     * 判定用代码区而非原文，是为了让「注释里讨论某个类名」不至于把文件表撑大——
+     * 前代同类尺（{@code MainChainSourceScan}）同此纪律。</p>
+     */
+    static List<String> wholeMainFilesMentioning(String needle) {
+        File root = wholeMainRoot();
+        List<String> hits = new ArrayList<>();
+        for (String rel : wholeMainFilePaths()) {
+            File f = new File(root, rel.replace('/', File.separatorChar));
+            try {
+                if (codeBody(Files.readString(f.toPath(), StandardCharsets.UTF_8)).contains(needle)) {
+                    hits.add(rel);
+                }
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+        Collections.sort(hits);
+        return hits;
+    }
+
+    /** 全主源码树的代码体拼接（供「跨包禁用词」类断言）。 */
+    static String wholeMainCode() {
+        File root = wholeMainRoot();
+        StringBuilder sb = new StringBuilder();
+        for (String rel : wholeMainFilePaths()) {
+            File f = new File(root, rel.replace('/', File.separatorChar));
+            sb.append("/*FILE:").append(rel).append("*/\n").append(codeBody(readFile(f))).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String readFile(File f) {
+        try {
+            return Files.readString(f.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 }

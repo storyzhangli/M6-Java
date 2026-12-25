@@ -7,7 +7,7 @@ import com.zl.d72.workflow.WorkflowRun;
  *
  * <p><b>为什么需要它</b>：{@code ApprovalSuspension#runRef()} 的可见性被前代刻意收在包内，
  * 原文注释写明「禁外部拿它绕过编排件改状态」。本代骨架的测试件由迁移工具从镜像包
- * {@code com.zl.d69.approval.flow} 位移到了 {@code com.zl.d71.flow}，跨包后这唯一一条
+ * {@code com.zl.d69.approval.flow} 位移到了 {@code com.zl.d72.flow}，跨包后这唯一一条
  * 「挂起直接绑定链实例」的契约断言便不再可编译——迁移工具的处理方式是把三行断言顶格注释掉，
  * 结果是契约面出现<b>静默零覆盖</b>。</p>
  *
@@ -24,7 +24,7 @@ import com.zl.d72.workflow.WorkflowRun;
  * </ol>
  *
  * <p><b>位置纪律</b>：本件放在 test 源码根，因此不会进产物 jar，也不会被
- * {@code ApprovalFlowSourceScan#testRoot()}（指 {@code src/test/java/com/zl/d71/flow}）扫入，
+ * {@code ApprovalFlowSourceScan#testRoot()}（指 {@code src/test/java/com/zl/d72/flow}）扫入，
  * 不参与审批流包的规模尺与字样尺判定。</p>
  */
 public final class ApprovalSuspensionProbe {

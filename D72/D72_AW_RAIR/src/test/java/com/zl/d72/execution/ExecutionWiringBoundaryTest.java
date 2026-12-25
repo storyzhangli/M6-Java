@@ -12,15 +12,23 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 接线边界与件面尺（本代 新增，任务书 K-5「本代不把持久存储接入主链」的守卫）。
+ * 接线边界与件面尺（本代 新增，R2 轮改尺：边界已从「不接线」移到「单点接线」）。
  *
- * <p><b>本件最容易被人误会成「漏接线」</b>，所以每件都在失败信息里写清这是<b>有意边界</b>：
- * D72 交付的是「能存、能恢复」的持久层与恢复层，主链（{@code ApprovalFlowLedger} 与确定性主流程）
- * 仍在用前代的内存实现。把 durable store 接进主链会同时改变 D69 已验收的端到端行为，
- * 属下一代的动作，需要单独授权（任务书 Q3）。</p>
+ * <p><b>本件的来历</b>：R1 版把「零消费者」当作通过项——D70 有意只交付持久层与恢复层本身，
+ * 不建 store 的 {@code @Bean}，主链仍用前代内存实现（任务书 Q3／Q5）。其 javadoc 当时写明：
+ * 「一旦哪天有人接了线却没改本件，测试即红，逼着改动者显式承认边界已移动」。</p>
  *
- * <p>因此这里的「零消费者」断言是<b>通过项</b>而不是缺陷项：
- * 一旦哪天有人接了线却没改本件，测试即红，逼着改动者显式承认边界已移动。</p>
+ * <p><b>R2 轮即为那次「接了线」</b>：用户授权「把恢复层接进主链」。因此本件按上面那句话的规则
+ * 同步改尺，而不是靠旧尺的扫描盲区过关。盲区是真实存在的——旧 {@code mainFilesMentioning()}
+ * 只扫 {@code execution} 根＋{@code db}＋{@code journal} 三个目录，把装配落在别的包根本不会变红；
+ * 利用该盲区等于把本件变成装饰。故 W-02／W-03 的扫描面本轮<b>扩到整棵主源码树</b>
+ * （{@link ExecutionSourceScan#wholeMainFilesMentioning(String)}），
+ * 并把期望值改成接线后的真实文件表。</p>
+ *
+ * <p><b>本轮仍然守住的三条前代边界</b>（由 W-05／W-13 钉住，是「接线」与「换引擎」的分界）：
+ * ①不改 {@code ApprovalFlowLedger}，不把持久存储塞进 D69 已验收的审批链；
+ * ②不改 {@code mainchain} 包（G-01 锁件数、G-15 禁主链声明写副作用与人工裁决阶段）；
+ * ③持久存储的构造位全仓 main 侧唯一，通道配置内不得各建一份。</p>
  *
  * <p>用例编号 {@code W-xx}（W = wiring）。</p>
  */
@@ -37,24 +45,50 @@ class ExecutionWiringBoundaryTest {
                 + ExecutionSourceScan.fileNames(ExecutionSourceScan.journalRoot()).size());
     }
 
+    /** 接线单点所在包的相对路径（本轮唯一新增的 main 侧消费者面）。 */
+    private static final String ASSEMBLY_DIR = "resumable/assembly";
+
+    /** 属性件在 main 全树里的在册消费面（R2 接线后现算，缺一多一皆红）。 */
+    private static final List<String> EXPECTED_PROPERTY_CONSUMERS = List.of(
+            "execution/WorkflowExecutionProperties.java",
+            ASSEMBLY_DIR + "/RecoveryAssemblySupport.java",
+            ASSEMBLY_DIR + "/RecoveryDbChannelConfiguration.java",
+            ASSEMBLY_DIR + "/RecoveryFileChannelConfiguration.java");
+
+    /** 持久存储构造位的全仓 main 侧唯一落点（装配点之外的 {@code new} 一律视为旁路）。 */
+    private static final List<String> EXPECTED_STORE_CONSTRUCTION_SITES =
+            List.of(ASSEMBLY_DIR + "/RecoveryAssemblySupport.java");
+
     @Test
-    @DisplayName("W-02 属性件已注册但零消费者（有意边界，非漏接线）")
-    void propertiesHasNoConsumerYet() {
-        List<String> referrers = mainFilesMentioning("WorkflowExecutionProperties");
-        assertEquals(List.of("WorkflowExecutionProperties.java"), referrers,
-                "本代有意不在装配层建 store 的 @Bean（任务书 Q5）；若已接线，须同步改本尺并取得授权");
+    @DisplayName("W-02 属性件消费面在册（R2 接线后由零消费者改为唯一装配面）")
+    void propertiesConsumerSurfaceIsLocked() {
+        List<String> referrers = ExecutionSourceScan.wholeMainFilesMentioning("WorkflowExecutionProperties");
+        assertEquals(EXPECTED_PROPERTY_CONSUMERS, referrers,
+                "属性件的 main 侧消费面已变化：接线件增删须同步改本尺（R2 前该表只含属性件自身）");
         String source = ExecutionSourceScan.codeBody(ExecutionSourceScan.read(ExecutionSourceScan.mainRoot(),
                 "WorkflowExecutionProperties.java"));
         assertTrue(source.contains("@ConfigurationProperties(prefix = \"app.workflow-execution\")"));
         assertFalse(source.contains("@Component"), "主类已用 @ConfigurationPropertiesScan，禁重复注册");
+        // 消费面必须真的取值，否则「已接线」只是引用了类型名而没建 bean（假接线）。
+        assertTrue(ExecutionSourceScan.codeBody(
+                        ExecutionSourceScan.read(new File(ExecutionSourceScan.wholeMainRoot(),
+                                ASSEMBLY_DIR), "RecoveryAssemblySupport.java"))
+                .contains("properties.toSettings()"), "接线面必须经属性件取值，禁另写一份默认数");
     }
 
     @Test
-    @DisplayName("W-03 装配层不新建存储实例（DurableStateMachineStore 只在测试面被构造）")
-    void noBeanAssemblyForStore() {
-        List<String> referrers = mainFilesMentioning("new DurableStateMachineStore(");
-        assertEquals(List.of(), referrers,
-                "本代不接主链（任务书 Q3）；装配点出现即边界已移动，须先补授权再改尺");
+    @DisplayName("W-03 持久存储构造位全仓 main 侧唯一（R2 由零命中改为单点命中）")
+    void storeHasSingleConstructionSite() {
+        List<String> referrers = ExecutionSourceScan.wholeMainFilesMentioning("new DurableStateMachineStore(");
+        assertEquals(EXPECTED_STORE_CONSTRUCTION_SITES, referrers,
+                "持久存储的构造位必须唯一且在接线单点内（两条通道各自 new 会让参数面出现分叉）");
+        for (String channel : List.of("RecoveryFileChannelConfiguration.java",
+                "RecoveryDbChannelConfiguration.java")) {
+            String code = ExecutionSourceScan.codeBody(
+                    ExecutionSourceScan.read(new File(ExecutionSourceScan.wholeMainRoot(), ASSEMBLY_DIR), channel));
+            assertFalse(code.contains("new DurableStateMachineStore("), "通道配置内不得自建存储: " + channel);
+            assertTrue(code.contains("RecoveryAssemblySupport.store("), "通道配置须经单点工厂: " + channel);
+        }
     }
 
     @Test
@@ -205,6 +239,123 @@ class ExecutionWiringBoundaryTest {
         } catch (java.io.IOException ex) {
             throw new IllegalStateException("读取忽略件失败: " + found, ex);
         }
+    }
+
+    @Test
+    @DisplayName("W-13 接线不外溢：前代审批链与主链包未被本轮触碰（接线不等于换引擎）")
+    void wiringDoesNotLeakIntoPreviousChains() {
+        // ① 审批链现场语义零改动（与 W-05 同对象，此处补判「也没接本轮新件」）。
+        File flow = new File(ExecutionSourceScan.mainRoot().getParentFile(), "approval/flow");
+        String ledger = ExecutionSourceScan.codeBody(ExecutionSourceScan.read(flow, "ApprovalFlowLedger.java"));
+        for (String banned : List.of("DurableStateMachineStore", "resumable", "RecoveryAssemblySupport")) {
+            assertFalse(ledger.contains(banned), "本轮接线不得伸进 D69 已验收的审批链: " + banned);
+        }
+        // ② 主链包零改动（G-01 锁件数，此处补判零引用）。
+        File mainchain = new File(ExecutionSourceScan.mainRoot().getParentFile(), "mainchain");
+        assertTrue(mainchain.isDirectory(), "主链包定位失败，尺无效");
+        String mainchainCode = ExecutionSourceScan.allCodeBodies(mainchain);
+        assertFalse(mainchainCode.contains("resumable"), "本轮接线不得伸进 D66 只读主链（G-15 语义边界）");
+        assertFalse(mainchainCode.contains("DurableStateMachineStore"), "主链不得改用持久存储");
+        // ③ 接线包不被外部引用：装配是终点，不是新的公共依赖面。
+        List<String> outsiders = new ArrayList<>();
+        for (String rel : ExecutionSourceScan.wholeMainFilesMentioning("com.zl.d72.resumable.assembly")) {
+            if (!rel.startsWith(ASSEMBLY_DIR + "/")) {
+                outsiders.add(rel);
+            }
+        }
+        assertEquals(List.of(), outsiders, "接线包被外部引用，说明本轮把接线扩成了公共接口变更（未授权）");
+    }
+
+    @Test
+    @DisplayName("W-14 调度位与接线位职责分离：扫描器只由接线点产出，现场位由处置面派生")
+    void sweepSiteDelegatesRunnerToAssembly() {
+        String sweep = ExecutionSourceScan.codeBody(ExecutionSourceScan.readModuleFile(
+                "src/main/java/com/zl/d72/resumable/RecoverySweepConfiguration.java"));
+        assertFalse(sweep.contains("@Bean"),
+                "调度位再建扫描器会与接线点撞 bean 名（Boot 默认禁覆盖即启动失败），"
+                        + "且 @ConditionalOnMissingBean 在普通配置里的判定顺序取决于扫描顺序");
+        assertTrue(sweep.contains("ObjectProvider<RecoverySweepRunner>"),
+                "调度位必须延迟取用扫描器，缺席时不阻断启动");
+        assertTrue(sweep.contains("ConditionalOnProperty") && sweep.contains("havingValue = \"true\""),
+                "调度开关缺省必须为关");
+        // 现场位单点：接线侧的扫描器工厂必须指向本轮的派生件，禁退回恒冷启。
+        String support = ExecutionSourceScan.codeBody(ExecutionSourceScan.read(
+                new File(ExecutionSourceScan.wholeMainRoot(), ASSEMBLY_DIR), "RecoveryAssemblySupport.java"));
+        assertTrue(support.contains("AssemblyResumeContexts::from"), "扫描器现场位工厂未接到派生点");
+        String contexts = ExecutionSourceScan.codeBody(ExecutionSourceScan.read(
+                new File(ExecutionSourceScan.wholeMainRoot(), ASSEMBLY_DIR), "AssemblyResumeContexts.java"));
+        assertTrue(contexts.contains("new ResumeContext(false, false, humanAwaiting)"),
+                "键位与效应位必须恒 false（持久行复原不出同一把幂等键，R1 实测结论）");
+    }
+
+    @Test
+    @DisplayName("W-15 接线开关缺省为不装配，且新段键名与常量同源")
+    void assemblySwitchIsOffByDefault() {
+        String yml = ExecutionSourceScan.readModuleFile("src/main/resources/application.yml");
+        List<String> lines = ExecutionSourceScan.lines(yml);
+        int appLine = -1;
+        int sectionLine = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).startsWith("app:")) {
+                appLine = i;
+            }
+            if (lines.get(i).equals("  workflow-recovery-assembly:")) {
+                sectionLine = i;
+            }
+        }
+        assertTrue(appLine >= 0 && sectionLine > appLine, "接线段缺失或未挂在 app: 之下");
+        List<String> keys = new ArrayList<>();
+        for (int i = sectionLine + 1; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.startsWith("    ")) {
+                keys.add(line.split(":")[0].trim());
+                assertTrue(line.contains("${") && line.contains(":"), "每键须为 ${ENV:默认} 形式: " + line);
+            } else if (!line.trim().isEmpty() && !line.trim().startsWith("#")) {
+                break;
+            }
+        }
+        assertEquals(List.of("channel", "journal-dir"), keys);
+        assertTrue(yml.contains("WORKFLOW_RECOVERY_ASSEMBLY_CHANNEL:none"),
+                "缺省值必须是 none——写 true 或写别的非 none 值等于主 profile 默认接线，改变 R1 行为");
+        // 通道配置两侧都不得写 matchIfMissing（写了即翻转为默认开启）。
+        // 注意：注解在本线形制下会折行写，故按「圆括号配平」取整段注解，禁按单行判——
+        // R2 首跑正是被这一点假红（havingValue 落在第二行，单行判必然为假）。
+        for (String channel : List.of("RecoveryFileChannelConfiguration.java",
+                "RecoveryDbChannelConfiguration.java")) {
+            String raw = ExecutionSourceScan.read(new File(ExecutionSourceScan.wholeMainRoot(), ASSEMBLY_DIR),
+                    channel);
+            for (String gate : annotationSlices(raw, "@ConditionalOnProperty(")) {
+                assertTrue(gate.contains("havingValue"), "开关须给 havingValue: " + channel);
+                assertFalse(gate.contains("matchIfMissing"), "开关带 matchIfMissing 即默认装配: " + channel);
+                assertTrue(gate.contains("channel"), "开关须判 channel 键: " + channel);
+            }
+        }
+    }
+
+    /** 取以 {@code needle} 起头、圆括号配平的注解整段（支持折行书写）。 */
+    private static List<String> annotationSlices(String text, String needle) {
+        List<String> out = new ArrayList<>();
+        int at = 0;
+        while ((at = text.indexOf(needle, at)) >= 0) {
+            int depth = 0;
+            for (int i = at + needle.length() - 1; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c == '(') {
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                    if (depth == 0) {
+                        out.add(text.substring(at, i + 1));
+                        at = i + 1;
+                        break;
+                    }
+                }
+            }
+            if (depth != 0) {
+                throw new IllegalStateException("注解圆括号不配平，尺无效: " + needle);
+            }
+        }
+        return out;
     }
 
     /** 属性件字段名（现算，供与 yml 键数对账）。 */

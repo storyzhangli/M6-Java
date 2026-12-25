@@ -507,6 +507,25 @@ app:
     history-read-limit: ${WORKFLOW_EXECUTION_HISTORY_READ_LIMIT:256}
     unfinished-scan-limit: ${WORKFLOW_EXECUTION_UNFINISHED_SCAN_LIMIT:200}
     stale-after-seconds: ${WORKFLOW_EXECUTION_STALE_AFTER_SECONDS:86400}
+  # ------------------------------------------------------------------
+  # D72 新增段：恢复扫描调度位（默认关，无 matchIfMissing 即主 profile 不装配）。
+  # 注意：本段只在 app: 之下新增 workflow-recovery-sweep 一层，禁改动任何既有父键行本体。
+  workflow-recovery-sweep:
+    enabled: ${WORKFLOW_RECOVERY_SWEEP_ENABLED:false}
+    scan-interval-ms: ${WORKFLOW_RECOVERY_SWEEP_SCAN_INTERVAL_MS:300000}
+    initial-delay-ms: ${WORKFLOW_RECOVERY_SWEEP_INITIAL_DELAY_MS:60000}
 
 
 
+
+  # ------------------------------------------------------------------
+  # D72-R2 新增段：恢复层接线开关（把行网关/持久存储/恢复门面/扫描器接成容器 bean）。
+  # channel 三值语义：none（缺省）＝两条通道配置都不装配，容器内容与 R1 逐位一致；
+  #                  file＝账本落本地目录，仅用于本地演练与环境缺失兜底；
+  #                  db＝真库通道（生产形制，两表由 D70 授权轮建立，本代零 DDL）。
+  # journal-dir 只对 file 通道生效；db 通道复用既有 spring.datasource 键，本段不另起数据源。
+  # 注意：本段只在 app: 之下新增 workflow-recovery-assembly 一层，禁改动任何既有父键行本体
+  #      （前代曾因新增段时改写父键行致命名空间整体消失、启动即崩）。
+  workflow-recovery-assembly:
+    channel: ${WORKFLOW_RECOVERY_ASSEMBLY_CHANNEL:none}
+    journal-dir: ${WORKFLOW_RECOVERY_ASSEMBLY_JOURNAL_DIR:./logs/d72-recovery}
