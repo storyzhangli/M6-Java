@@ -1,48 +1,38 @@
 package com.zl.d73.wftrace.assembly;
 
-import com.zl.d73.access.AccessPolicyService;
-import com.zl.d73.access.AuthContext;
-import com.zl.d73.access.PermissionScope;
-import com.zl.d73.approval.TicketApprovalService;
-import com.zl.d73.rag.retrieval.RagRetrievalService;
-import com.zl.d73.tool.draft.TicketDraftService;
 import com.zl.d73.wftrace.FlowTraceRecorder;
 import com.zl.d73.wftrace.TracedStep;
 import com.zl.d73.wftrace.TracingWorkflowPorts;
 import com.zl.d73.wftrace.WfTraceBudget;
-import com.zl.d73.workflow.ServiceBackedWorkflowPorts;
 import com.zl.d73.workflow.WorkflowPorts;
-import com.zl.d73.workflow.WorkflowRequest;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
- * 观测层接线的构造单点（配置键唯一声明位 ＋ 全部建件逻辑唯一入口）。
+ * 观测层接线的构造单点（配置键唯一声明位 ＋ 观测建件唯一入口）。
  *
- * <p><b>本件不是 Spring 配置件</b>：它是一组纯静态工厂，不带注解、不读容器，只做两件事——
- * 把配置键集中声明一处，把「生产端口在哪里被构造」集中到一处。形制沿用 D72 R2 的
- * {@code RecoveryAssemblySupport}：全仓 main 侧 {@code new ServiceBackedWorkflowPorts(} 的
- * 命中位只有本件，因此「工作流生产端口有几个构造点」这个问题有唯一答案，
- * 由 {@code WfTraceAssemblyGuardTest} 以源码扫描锁定。</p>
+ * <p><b>本件不是 Spring 配置件</b>：它是一组纯静态工厂，不带注解、不读容器，只做三件事——
+ * 把配置键集中声明一处、把微秒时钟集中一处、把观测件的构造集中一处。</p>
  *
- * <p><b>本代接线接的是什么</b>：{@code ServiceBackedWorkflowPorts} 的类注释在册声明
- * 「本类尚未挂 {@code @Component}/{@code @Configuration}，生产上下文里没有工作流 Bean，
- * 接线属待裁项 D-1」。本轮 D73-R2 即该待裁项的落地：把生产端口接成容器 Bean，
- * 并在其外包一层本代观测面，使真实请求也能产出轨迹。接线的同时<b>不改 workflow 包任何一行</b>
- * （G-01 钉死该包 15 件、G-10 钉死引擎禁读系统时钟），因此装饰只发生在装配层。</p>
+ * <p><b>R3 的构造权交还（决策 D-R3-3）</b>：R2 由本件负责
+ * {@code new ServiceBackedWorkflowPorts(...)}，即<b>业务端口</b>的构造权在观测装配层手里。
+ * 后果是关掉观测开关会连业务工作流端口一起没有，「观测关闭时业务必须与接入前一致」
+ * 当场不成立。R3 把该构造位迁到业务侧的 {@code com.zl.d73.wfentry.WorkflowEntrySupport}，
+ * 本件只保留「包壳」职责；唯一构造点这件事仍由守卫尺锁定（AS-04 改钉新位置，唯一性不降）。</p>
  *
- * <p><b>时钟位</b>：{@link #microClock()} 是全仓 main 侧唯一允许出现 {@code System.nanoTime}
- * 的工作流时钟注入点（守卫 AS-03 扫描锁定）。这不是权宜——引擎侧禁读时钟是链层纪律，
- * 而装配层必须给出时钟源；把这一处显式化并钉成唯一，好过让时钟散进五个端口方法。</p>
+ * <p><b>时钟位</b>：{@link #microClock()} 仍是 {@code wftrace} 树内唯一的
+ * {@code System.nanoTime} 读取点（守卫 AS-03 递归扫描锁定）。这不是权宜——链层禁读时钟是链的纪律，
+ * 而观测层必须给出耗时来源；把这一处显式化并钉成唯一，好过让时钟散进五个端口方法。
+ * 业务侧的时间源在 {@code WorkflowEntrySupport#clock()}，两者用途不同，不合并。</p>
  */
 public final class WfTraceAssemblySupport {
 
     /** 配置键前缀（本包唯一声明位；配置件与测试一律引用此处，禁散落字符串）。 */
     public static final String CONFIG_PREFIX = "app.workflow-trace";
 
-    /** 总开关键：{@code false}（缺省）＝整包不装配，容器内容与 R1 逐位一致。 */
+    /** 总开关键：{@code false}（缺省）＝整包不装配，容器内容与未接观测时逐位一致。 */
     public static final String ENABLED_KEY = CONFIG_PREFIX + ".enabled";
 
     /** 单实例轨迹行数上限键。 */
@@ -51,7 +41,7 @@ public final class WfTraceAssemblySupport {
     /** 慢步阈值键（微秒）。 */
     public static final String SLOW_STEP_MICROS_KEY = CONFIG_PREFIX + ".slow-step-micros";
 
-    /** 容器内同时保活的轨迹实例数上限键（超出即淘汰最旧并计数，绝不静默丢）。 */
+    /** 容器内同时保活的轨迹实例数上限键（超出即淘汰最旧已封存项并计数，绝不静默丢）。 */
     public static final String CAPACITY_KEY = CONFIG_PREFIX + ".capacity";
 
     /** 是否自动导出键（缺省 false：装配不等于往盘上写）。 */
@@ -63,8 +53,15 @@ public final class WfTraceAssemblySupport {
     /** 导出目录缺省值（与 {@code .gitignore} 内的日志目录同处，不落构建产物目录）。 */
     public static final String DEFAULT_EXPORT_DIR = "./logs/d73-trace";
 
-    /** 协作者缺席时的封闭拒绝原因码（不是新枚举，走观测层既有封闭码形状）。 */
-    public static final String ASSEMBLY_UNAVAILABLE = "TRACE_PORTS_UNAVAILABLE";
+    /**
+     * 生产端口的 Bean 名约定（业务侧 {@code WorkflowEntryConfiguration} 以该名注册，
+     * 观测层按名取用）。字面量一致性由守卫 AS-09 双向钉住——
+     * 按类型注入会撞上「本体 ＋ 观测壳」两个候选，拿到哪个取决于扫描顺序。
+     */
+    public static final String PRODUCTION_PORTS_BEAN = "workflowProductionPorts";
+
+    /** 入口端口缺席时的启动期提示码（不静默降级成假端口）。 */
+    public static final String ENTRY_PORTS_ABSENT = "ENTRY_PORTS_ABSENT";
 
     private WfTraceAssemblySupport() {
     }
@@ -77,9 +74,9 @@ public final class WfTraceAssemblySupport {
     /**
      * 工作流微秒时钟。耗时只取差值，不读挂钟，因此不受系统时间回拨影响。
      *
-     * <p>本方法是全仓 main 侧工作流观测面上唯一的系统时钟读取位（守卫 AS-03 锁定）。</p>
+     * <p>本方法是 {@code wftrace} 树内唯一的系统时钟读取位（守卫 AS-03 锁定）。</p>
      */
-    public static java.util.function.LongSupplier microClock() {
+    public static LongSupplier microClock() {
         return () -> System.nanoTime() / 1_000L;
     }
 
@@ -93,40 +90,19 @@ public final class WfTraceAssemblySupport {
         return Path.of(configured == null || configured.isBlank() ? DEFAULT_EXPORT_DIR : configured.trim());
     }
 
-    /**
-     * 生产端口构造单点。四个协作者任一缺席即返回 {@link #unavailablePorts(String)}，
-     * 绝不静默降级成「无权限过滤的链路」——「起得来但每次拒」优于「起不来」与「起得来且照查不误」。
-     */
-    public static WorkflowPorts productionPorts(AccessPolicyService accessPolicy,
-                                                RagRetrievalService retrievalService,
-                                                TicketDraftService ticketDraftService,
-                                                TicketApprovalService ticketApprovalService) {
-        if (accessPolicy == null) {
-            return unavailablePorts("ACCESS_POLICY_ABSENT");
-        }
-        if (retrievalService == null || ticketDraftService == null || ticketApprovalService == null) {
-            return unavailablePorts("COLLABORATOR_ABSENT");
-        }
-        return new ServiceBackedWorkflowPorts(accessPolicy, retrievalService,
-                ticketDraftService, ticketApprovalService);
-    }
-
-    /** 被观测面包住的生产端口视图（单例位；按当前请求的采集器分派，无采集器即透传）。 */
+    /** 被观测面包住的生产端口视图（单例位；按执行标识分派，无执行上下文即透传）。 */
     public static WorkflowPorts traced(WorkflowPorts production, WfTraceRegistry registry) {
         return new WfTraceScopedPorts(production, registry, microClock());
     }
 
-    /**
-     * 协作者缺席时的 fail-closed 端口：五个方法一律给出显式拒绝，不猜测、不放行。
-     *
-     * <p>它是本包唯一的私有实现件，刻意不做成公开类——缺席形态应当只由装配层产生，
-     * 若谁能 {@code new} 一个「拒绝端口」，就等于给链路加了第二条身份判定路径。</p>
-     */
-    private static WorkflowPorts unavailablePorts(String reason) {
-        return new AbstractUnavailablePorts(reason);
+    /** 入口端口缺席时的显式失败信息（指名两个键，不留给运维猜）。 */
+    public static IllegalStateException missingProductionPorts() {
+        return new IllegalStateException("观测层已启用（" + ENABLED_KEY + "=true）但容器里没有名为 "
+                + PRODUCTION_PORTS_BEAN + " 的业务端口 Bean（" + ENTRY_PORTS_ABSENT + "）："
+                + "请保持业务入口层 " + "app.workflow-entry" + ".enabled=true，或同时关闭观测层");
     }
 
-    /** 自证件取值集合（供容器里一眼看出接线是否真的生效）。 */
+    /** 自证件取值集合（容器里一眼看出接线是否真的生效）。 */
     public static WfTraceAssemblyStatus statusOf(WfTraceAssemblyProperties properties,
                                                  WorkflowPorts tracedPorts,
                                                  WfTraceRegistry registry) {
@@ -135,47 +111,6 @@ public final class WfTraceAssemblySupport {
         return new WfTraceAssemblyStatus(properties.getMaxRecords(), properties.getSlowStepMicros(),
                 properties.getCapacity(), properties.isExportEnabled(), properties.getExportDir(),
                 production, registry);
-    }
-
-    /**
-     * 缺席端口的共用实现（五个方法全部显式拒绝）。
-     *
-     * <p>返回值一律走既有封闭形态，不新造枚举：身份给 {@code BACKEND_FAIL}、可见域给 {@code null}、
-     * 检索给 {@code BACKEND_FAIL}、写与裁决给 {@code BACKEND_FAIL}，原因码统一带上缺席理由，
-     * 于是链在阶段 1 就终止，且终止原因可从轨迹的 {@code reason} 位读出。</p>
-     */
-    private static final class AbstractUnavailablePorts implements WorkflowPorts {
-
-        private final String reason;
-
-        AbstractUnavailablePorts(String reason) {
-            this.reason = Objects.requireNonNull(reason, "reason");
-        }
-
-        @Override
-        public PrincipalResolution resolvePrincipal(WorkflowRequest request) {
-            return PrincipalResolution.backendFail(reason);
-        }
-
-        @Override
-        public PermissionScope scopeOf(AuthContext context) {
-            return null;
-        }
-
-        @Override
-        public EvidenceResolution retrieveEvidence(EvidenceQuery query, AuthContext context) {
-            return EvidenceResolution.backendFail(reason);
-        }
-
-        @Override
-        public DraftResult writeDraft(DraftCommand command, AuthContext context) {
-            return new DraftResult(WriteVerdict.BACKEND_FAIL, null, null, false, reason);
-        }
-
-        @Override
-        public ApprovalResult decideApproval(ApprovalCommand command) {
-            return new ApprovalResult(ApprovalVerdict.BACKEND_FAIL, reason, null);
-        }
     }
 
     /** 便捷入口：为一次调用创建独立采集器（不经容器时使用，保持与容器路径同一建件口径）。 */
@@ -193,6 +128,6 @@ public final class WfTraceAssemblySupport {
     public static List<String> refusalCodes() {
         return List.of(TracingWorkflowPorts.ROUND_BUDGET_EXCEEDED, TracingWorkflowPorts.PORT_THROWN,
                 TracingWorkflowPorts.NO_RESOLUTION, TracingWorkflowPorts.SCOPE_UNAVAILABLE,
-                TracingWorkflowPorts.RAW_UNSHAPED, ASSEMBLY_UNAVAILABLE);
+                TracingWorkflowPorts.RAW_UNSHAPED);
     }
 }

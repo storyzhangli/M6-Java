@@ -542,6 +542,8 @@ app:
   # export-dir：导出目录（落在日志目录，不进构建产物、不进版本库）。
   # 注意：本段只在 app: 之下新增 workflow-trace 一层，禁改动任何既有父键行本体；
   #      本段不含任何口令/密钥，数据源凭据仍由 spring.datasource 与环境变量注入。
+  # R3 修订：WorkflowPorts 本体改由下面的 app.workflow-entry 注册，本段只负责「包壳」；
+  #         开了本段而入口层被关闭 ⇒ 启动期显式失败并指名两个键（不静默降级成假端口）。
   workflow-trace:
     enabled: ${WORKFLOW_TRACE_ENABLED:false}
     max-records: ${WORKFLOW_TRACE_MAX_RECORDS:64}
@@ -549,3 +551,23 @@ app:
     capacity: ${WORKFLOW_TRACE_CAPACITY:256}
     export-enabled: ${WORKFLOW_TRACE_EXPORT_ENABLED:false}
     export-dir: ${WORKFLOW_TRACE_EXPORT_DIR:./logs/d73-trace}
+
+  # ------------------------------------------------------------------
+  # D73-R3 新增段：工作流生产入口层（HTTP 入口 → 执行门面 → 自动观测生命周期）。
+  # enabled=true（缺省装载，matchIfMissing=true）：业务入口与其他 @RestController 一样默认可用，
+  #   与观测层的「缺省不装载」是两回事——关掉观测不得让业务链路起不来（整改任务单 P0-01 第 7 条）。
+  # window-seconds / evidence-topK：直接进 DeviceIssueWorkflow 构造器，非正值在属性校验期即抛，
+  #   不留到第一次真实调用才炸。
+  # audit-capacity：安全审计账本容量（1..65536）。满时先淘汰最旧 ALLOW，DENY 后置并计数。
+  # audit-export-enabled：是否在账本写入时不参与落盘（本代仅按需导出，缺省 false）；
+  #   审计与轨迹分目录，避免两类证据互相覆盖同名件。
+  # audit-export-dir：审计导出目录（落日志目录，不进构建产物、不进版本库）。
+  # 注意：本段只在 app: 之下新增 workflow-entry 一层，禁改动任何既有父键行本体；
+  #      本段不含任何口令/密钥，也不新增数据源。
+  workflow-entry:
+    enabled: ${WORKFLOW_ENTRY_ENABLED:true}
+    window-seconds: ${WORKFLOW_ENTRY_WINDOW_SECONDS:3600}
+    evidence-top-k: ${WORKFLOW_ENTRY_EVIDENCE_TOP_K:5}
+    audit-capacity: ${WORKFLOW_ENTRY_AUDIT_CAPACITY:512}
+    audit-export-enabled: ${WORKFLOW_ENTRY_AUDIT_EXPORT_ENABLED:false}
+    audit-export-dir: ${WORKFLOW_ENTRY_AUDIT_EXPORT_DIR:./logs/d73-audit}

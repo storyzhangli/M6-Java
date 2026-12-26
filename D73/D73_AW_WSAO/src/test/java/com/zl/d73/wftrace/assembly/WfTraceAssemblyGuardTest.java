@@ -1,8 +1,10 @@
 package com.zl.d73.wftrace.assembly;
 
 import com.zl.d73.statemachine.ExecutionRecord;
+import com.zl.d73.wfentry.WorkflowEntrySupport;
 import com.zl.d73.wftrace.TraceIds;
 import com.zl.d73.wftrace.WfTraceBudget;
+import com.zl.d73.wftrace.lifecycle.WorkflowRunIds;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,12 +22,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 观测层接线的结构尺（用例编号 AS-01～AS-08）。
+ * 观测层接线的结构尺（用例编号 AS-01～AS-12；AS-01～AS-08 为 R2 立尺，R3 改钉并新增四条）。
  *
  * <p><b>为什么要给「接线」本身立尺</b>：装配层最容易烂掉的方式不是报错，而是悄悄多出第二个构造点——
  * 半年后有人在别处 {@code new ServiceBackedWorkflowPorts(...)}，那条链就绕过了观测面，
  * 而所有测试照样绿。本件的职责是把「唯一入口」这件事变成会失败的断言，
  * 而不是靠注释和口头约定。</p>
+ *
+ * <p><b>R3 的三条改钉</b>：① AS-04 的期望位置从观测层移到业务入口层
+ * （构造权交还业务侧，见决策 D-R3-3），尺仍钉「全仓唯一」；② AS-06 放行
+ * {@code wfentry} 包——生产入口是观测生命周期的合法调用方，其余五个包仍禁止反向依赖；
+ * ③ AS-08 的登记口径从 traceId 改为 WorkflowRunId（P0-03），用例同时验证「同一 TraceId
+ * 多次 begin 得到不同实例」。</p>
+ *
+ * <p><b>R3 新增的四条</b>：AS-09 生产端口 Bean 名双向一致（按名注入的静默失败面）；
+ * AS-10 生命周期构造点唯一；AS-11 入口层零库面符号（与 AS-05 同源尺面）；
+ * AS-12 执行标识形状闸门（外部 TraceId 误传不得污染索引）。</p>
  *
  * <p><b>扫描一律先去注释</b>（{@link #code(String)}）：否则本件自己的 javadoc 会变成命中源，
  * 尺就成了自证。目录定位用 {@code Files.list}（非递归），因此 {@code wftrace} 包自身的
@@ -139,15 +151,20 @@ class WfTraceAssemblyGuardTest {
     }
 
     @Test
-    @DisplayName("AS-04 生产端口构造点全仓唯一，别处再 new 即绕过观测面")
+    @DisplayName("AS-04 生产端口构造点全仓唯一（R3 已迁至业务入口层，观测层不再自己造端口）")
     void productionPortsSingleConstructionSite() {
         String literal = "new ServiceBackedWorkflowPorts(";
         List<String> hitFiles = allMainJava().stream()
                 .filter(p -> countIn(code(read(p)), literal) > 0)
                 .map(p -> p.getFileName().toString()).toList();
-        assertEquals(List.of("WfTraceAssemblySupport.java"), hitFiles,
-                "工作流生产端口出现新构造点，观测面可能被绕过");
-        assertEquals(1, countIn(code(read(assemblyDir().resolve("WfTraceAssemblySupport.java"))), literal));
+        assertEquals(List.of("WorkflowEntrySupport.java"), hitFiles,
+                "工作流生产端口出现新构造点：要么绕过观测面，要么把业务端口的命脉交回观测层");
+        assertEquals(1, countIn(code(read(entryDir().resolve("WorkflowEntrySupport.java"))), literal));
+        // 观测层保留端口构造能力＝关掉观测会连带让业务链路起不来（任务单 P0-01 第 7 条）。
+        for (Path p : javaFiles(assemblyDir())) {
+            assertEquals(0, countIn(code(read(p)), literal),
+                    "观测装配层不得构造生产端口：" + p.getFileName());
+        }
     }
 
     @Test
@@ -163,13 +180,15 @@ class WfTraceAssemblyGuardTest {
     }
 
     @Test
-    @DisplayName("AS-06 依赖方向单向：只有接线层引用观测层，五个既有包不得反向依赖")
+    @DisplayName("AS-06 依赖方向单向：只有接线层与生产入口层引用观测层，五个既有包不得反向依赖")
     void dependencyDirection() {
         List<String> importers = allMainJava().stream()
                 .filter(p -> {
-                    boolean inAssembly = p.toString().replace('\\', '/').contains("wftrace/assembly/");
-                    return countIn(read(p), "com.zl.d73.wftrace") > 0 && !inAssembly
-                            && !p.toString().replace('\\', '/').contains("wftrace/");
+                    String rel = p.toString().replace('\\', '/');
+                    return countIn(read(p), "com.zl.d73.wftrace") > 0
+                            && !rel.contains("wftrace/")
+                            // wfentry 是 R3 的生产入口层，观测生命周期的合法调用方。
+                            && !rel.contains("wfentry/");
                 })
                 .map(p -> p.getFileName().toString()).toList();
         assertEquals(List.of(), importers,
@@ -187,23 +206,119 @@ class WfTraceAssemblyGuardTest {
     }
 
     @Test
-    @DisplayName("AS-08 保活封顶为硬不变量：超容量后在册数不越界且丢失可计数")
+    @DisplayName("AS-08 保活封顶为硬不变量：登记主键是执行标识，同一 TraceId 多实例互不覆盖")
     void capacityIsHardBound() {
         assertThrows(IllegalArgumentException.class, () -> new WfTraceRegistry(0, WfTraceBudget.defaults()));
         WfTraceRegistry registry = new WfTraceRegistry(2, WfTraceBudget.defaults());
-        List<WfTraceRegistry.BeginResult> begun = new java.util.ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            // 不同实例名但同一线程无 MDC：TraceIds.currentOrNew 每次新发，等价于五个并发请求。
-            begun.add(registry.begin("inst-" + i));
-            registry.finish(begun.get(i).traceId(), false, null);
+        List<String> runIds = new java.util.ArrayList<>();
+        String trace = TraceIds.newTraceId();
+        // 把 TraceId 绑进 MDC，模拟同一轮请求内连开五次（HTTP 入口一次请求只开一次，这里压的是容量面）。
+        try (TraceIds.Scope ignored = TraceIds.bind(trace)) {
+            for (int i = 0; i < 5; i++) {
+                // 入参故意用 TraceId 形状：R2 会以它为主键并复用采集器，R3 必须换发新执行标识。
+                WfTraceRegistry.BeginResult begun = registry.begin(trace);
+                assertTrue(WorkflowRunIds.isValid(begun.workflowRunId()),
+                        "非法入参必须被替换成合法执行标识，否则索引里会混进两类标识");
+                assertFalse(trace.equals(begun.workflowRunId()), "外部 TraceId 不得成为本地主键");
+                assertEquals(trace, begun.traceId(), "采集器的关联号应取自当轮 MDC");
+                runIds.add(begun.workflowRunId());
+                registry.finish(begun.workflowRunId(), false, null);
+            }
         }
+        assertEquals(5, runIds.stream().distinct().count(), "同 TraceId 二次进入复用了采集器");
         assertTrue(registry.size() <= registry.capacity(),
                 "在册实例越界：容量已不再是上限，而是建议值");
         assertEquals(5, registry.beginCount());
+        assertEquals(5, registry.replacedRunIds(), "五个入参全是 TraceId 形状，必须逐个计数替换");
         assertEquals(5, registry.finished());
         // 每次 begin 后立刻 finish ⇒ 前一个已进入可淘汰集合，容量 2 时必有一次以上淘汰。
         assertTrue(registry.evicted() >= 1, "淘汰未发生说明淘汰顺序按错了队列");
         assertEquals("NONE", registry.lastExportFailure());
+        // 按 TraceId 反查得到的是「这一轮请求下仍在册的执行」，被淘汰的不留悬挂引用。
+        assertEquals(runIds.subList(3, 5), registry.runIdsOfTrace(trace), "TraceId 反查与在册集合不一致");
+        assertEquals(List.of(), registry.runIdsOfTrace(TraceIds.newTraceId()), "未登记的 TraceId 反查应为空");
+    }
+
+    @Test
+    @DisplayName("AS-09 生产端口 Bean 名单一来源：两侧常量同值且字面量只声明一次")
+    void productionBeanNameSingleSource() {
+        assertEquals("workflowProductionPorts", WfTraceAssemblySupport.PRODUCTION_PORTS_BEAN);
+        assertEquals(WfTraceAssemblySupport.PRODUCTION_PORTS_BEAN,
+                WorkflowEntrySupport.PRODUCTION_PORTS_BEAN,
+                "两侧 Bean 名一旦不同，按名注入就拿不到端口：观测层会静默变成无轨迹");
+        // 字面量在整个 main 树里只允许出现在两个常量声明位。
+        String literal = "\"workflowProductionPorts\"";
+        List<String> sites = new java.util.ArrayList<>();
+        for (Path p : allMainJava()) {
+            if (countIn(code(read(p)), literal) > 0) {
+                sites.add(p.getFileName().toString());
+            }
+        }
+        java.util.Collections.sort(sites);
+        assertEquals(List.of("WfTraceAssemblySupport.java", "WorkflowEntrySupport.java"), sites,
+                "Bean 名出现第三个硬编码位，常量约束已失效");
+        // 注册点全仓唯一。
+        List<String> beanSites = allMainJava().stream()
+                .filter(p -> countIn(code(read(p)), "@Bean(name = WorkflowEntrySupport.PRODUCTION_PORTS_BEAN)") > 0)
+                .map(p -> p.getFileName().toString()).toList();
+        assertEquals(List.of("WorkflowEntryConfiguration.java"), beanSites, "同名端口 Bean 出现第二个注册点");
+    }
+
+    @Test
+    @DisplayName("AS-10 生命周期与审计构造点唯一：入口装配层之外不得自己 new 一套观测生命周期")
+    void lifecycleSingleConstructionSite() {
+        assertSingleSite("new WfTraceLifecycle(", List.of("WorkflowEntryConfiguration.java"), 1);
+        assertSingleSite("new DeviceIssueWorkflowRunner(", List.of("WorkflowEntryConfiguration.java"), 1);
+        assertSingleSite("new WorkflowTraceQueryService(", List.of("WorkflowEntryConfiguration.java"), 1);
+        assertSingleSite("new DeviceIssueWorkflow(", List.of("WorkflowEntryConfiguration.java"), 1);
+        // 审计账允许类内一个缺省工厂（无容器场景），容器路径仍必须只从入口装配层构造一次。
+        assertSingleSite("new SecurityAuditLedger(",
+                List.of("SecurityAuditLedger.java", "WorkflowEntryConfiguration.java"), 2);
+    }
+
+    @Test
+    @DisplayName("AS-11 生产入口层零库面符号（入口只做接线与观测，不建表、不发 SQL）")
+    void entryLayerHasNoDataLayerSymbols() {
+        for (Path p : javaFiles(entryDir())) {
+            String src = code(read(p));
+            for (String forbidden : FORBIDDEN_SYMBOLS) {
+                assertEquals(0, countIn(src, forbidden),
+                        p.getFileName() + " 不得出现库面符号 " + forbidden);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("AS-12 执行标识形状闸门：前缀封闭、长度封顶，外部 TraceId 不可能被当成本地主键")
+    void runIdShapeIsClosed() {
+        assertEquals("WR-", WorkflowRunIds.PREFIX);
+        assertEquals(64, WorkflowRunIds.MAX_LENGTH, "上限须与 TraceIds/ExecutionRecord 同宽，可原样落库");
+        assertEquals(64, TraceIds.MAX_LENGTH);
+        assertTrue(WorkflowRunIds.isValid(WorkflowRunIds.newRunId()));
+        assertFalse(WorkflowRunIds.isValid(TraceIds.newTraceId()), "外部 TraceId 必须落在本闸门之外");
+        assertFalse(WorkflowRunIds.isValid("wr-" + "a".repeat(32)), "前缀大小写不放宽");
+        assertFalse(WorkflowRunIds.isValid("WR-" + "a".repeat(64)), "超上限必须判非法");
+        assertEquals(WorkflowRunIds.PREFIX.length() + 32, WorkflowRunIds.newRunId().length());
+    }
+
+    /** 断言某字面量在 main 树内的命中文件名单与命中次数（去注释后统计）。 */
+    private static void assertSingleSite(String literal, List<String> expectedFiles, int expectedHits) {
+        List<String> hitFiles = new java.util.ArrayList<>();
+        int total = 0;
+        for (Path p : allMainJava()) {
+            int hits = countIn(code(read(p)), literal);
+            if (hits > 0) {
+                hitFiles.add(p.getFileName().toString());
+                total += hits;
+            }
+        }
+        java.util.Collections.sort(hitFiles);
+        assertEquals(expectedFiles, hitFiles, "构造点扩散：" + literal);
+        assertEquals(expectedHits, total, "构造次数不符：" + literal);
+    }
+
+    private static Path entryDir() {
+        return moduleRoot().resolve("src/main/java/com/zl/d73/wfentry");
     }
 
     private static List<Path> allMainJavaUnder(String pkg) {
