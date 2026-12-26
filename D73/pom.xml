@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <packaging>pom</packaging>
+    <modules>
+        <module>D73_AW_WSAO</module>
+    </modules>
+
+    <groupId>org.ai.m6.qw</groupId>
+    <artifactId>D73</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.16</version>
+        <relativePath/>
+    </parent>
+
+    <properties>
+        <dashscope.sdk.version>2.23.6</dashscope.sdk.version>
+        <openai.java.version>4.107.0</openai.java.version>
+        <java.version>21</java.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
+        <mybatis-plus.version>3.5.17</mybatis-plus.version>
+        <!--
+            Spring Cloud / Spring Cloud Alibaba 版本红线（与 Spring Boot 3.5.16 严格对应）：
+            - Spring Cloud 2025.0.0       ↔ Spring Boot 3.5.x
+            - Spring Cloud Alibaba 2025.0.0.0 ↔ Spring Cloud 2025.0.x
+        -->
+        <spring-cloud.version>2025.0.0</spring-cloud.version>
+        <spring-cloud-alibaba.version>2025.0.0.0</spring-cloud-alibaba.version>
+        <!--
+            Spring AI 版本红线（D01 引入）：
+            - 锁定 1.1.x 线最终补丁版 1.1.8，与 Spring Boot 3.5.x 兼容；
+            - 通过 spring-ai-bom 统一治理全系构件版本，子模块不得散落硬编码版本；
+            - 禁止升级到 Spring AI 2.x，禁止使用动态版本（LATEST/RELEASE/区间版本）。
+        -->
+        <spring-ai.version>1.1.8</spring-ai.version>
+        <!--
+            D50 H20/D22：Schema 校验器版本红线（需求驱动，非升级）。
+            - 本代校验面依赖 com.networknt:json-schema-validator，此前仅经 spring-ai-starter-model-deepseek
+              传递进入（KP12 dependency:tree 实测 compile 作用域），版本随上游漂移即断 H15/H7 校验语义；
+            - 此处只显式声明版本，不新增子模块直接依赖，实际解析版本不变（2.0.0），无升级；
+            - 禁改大版本、禁动态版本；子模块引用一律不带 <version>。
+        -->
+        <json-schema-validator.version>2.0.0</json-schema-validator.version>
+        <!--
+            D56 H79/D147/D159：MCP Java SDK 版本红线（需求驱动，非升级）。
+            - spring-ai-bom:1.1.8 声明的 14 个 MCP 装配层构件（starter/autoconfigure 系）离线仓 0/14 不可得
+              （dependency:resolve exit=1 实证，见 docs\evidence\D56\r01\），本代按需求①走 SDK 直连，
+              故在此显式钉住 SDK 版本，禁止子模块散落硬编码；
+            - D159 实测校正：mcp-core / mcp-json-jackson2 0.18.3 此前已由
+              spring-ai-client-chat:1.1.8 传递进入 compile 作用域（dependency:tree 变更前留痕实证），
+              即"仓里并非没有"；本代显式点名的理由是 declare-what-you-use——
+              本代直接使用 SDK API，不得把装配正确性押在上游内部传递链上（上游调整即静默断）；
+            - 1.1.8 ↔ 0.18.3 为官方互证配对，禁升级到其它 SDK 线，禁用 LATEST/RELEASE/区间版本；
+            - 本属性只新增，不改动 spring-ai.version=1.1.8 与 Boot 3.5.16 任何既有红线行。
+        -->
+        <mcp-sdk.version>0.18.3</mcp-sdk.version>
+    </properties>
+    <!--
+    依赖版本统一管理：继承父 POM 后，通过 import 引入两个 BOM，
+    保证 spring-cloud / spring-cloud-alibaba 组件版本互相兼容，避免手动指定版本冲突。
+    -->
+    <dependencyManagement>
+        <dependencies>
+            <!--
+                D01 新增：Spring AI BOM（import 范围）。
+                统一约束 spring-ai-starter-model-deepseek 及其传递的 spring-ai-* 构件版本为 1.1.8；
+                1.1.x 为 GA 制品，Maven Central（本机经阿里云公共仓库代理）直接提供，无需额外 <repositories>。
+            -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- D50 H20/D22：Schema 校验器版本收口（来源见 properties 段注释；子模块禁写 version）。 -->
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
+            </dependency>
+            <!--
+                D56 H79/D147/D159：MCP Java SDK 直连路线的版本收口（子模块引用一律不带 version）。
+                仅点名 mcp-core 与 mcp-json-jackson2 两件。
+                R02 更正（A-51 经用户授权联网实测，推翻本块早先「离线 0/14 故禁点名」的断言）：
+                两件 spring-ai-starter-mcp-{server,client}:1.1.8 经阿里云镜像均可得（jar 各 2431 / 2434 B，
+                空壳聚合件，实体在 spring-ai-autoconfigure-mcp-server-common 65326 B / 45 class）。
+                而 spring-ai-bom:1.1.8 的 dependencyManagement 已管理全部 14 个 mcp 构件（含这两件），
+                故此处再点名属冗余 —— 版本来源必须单点，不写条目。
+                不在子模块引入该 dependency 的三条实测理由：
+                ① 引入即激活：server-common 内 8 个 AutoConfiguration 全部带
+                   @ConditionalOnProperty(prefix = 服务端配置根, matchIfMissing = true)（javap -v 实测），
+                   与本代「配置键位分界、装配面自控」的承诺冲突，不需要写任何配置就会生效；
+                ② 依赖闭包扩容：dependency:list 尺实测唯一 GAV 由 256 增至 265，净新增 9 件
+                   （io.modelcontextprotocol.sdk:mcp 聚合件、3 件 autoconfigure、2 件 spring-ai-mcp*、
+                   mcp-annotations、2 件 starter）。口径告警：此 256 / 265 是 dependency:list 尺，
+                   与本仓 build-classpath 尺的 257 条不同源，两者不可相减混用
+                   （本块早先版本误写「由 257 增至 265、净新增 8 件」，即跨口径相减所致，已更正）；
+                   引入 starter 会使本轮「零版本漂移」铁证（build-classpath 尺 257 条 / 27 927 字符，
+                   与变更前基线差集 0）不再成立；
+                ③ 传递版本落差：starter 树带 spring-boot-starter:3.5.15，本仓 parent 为 3.5.16。
+                补充事实：starter 传递树内 webmvc / tomcat / jetty / netty 命中 0，即默认 STDIO、不开端口；
+                真正会开监听面的是另两件 spring-ai-starter-mcp-server-{webmvc,webflux}（BOM 亦管理，本仓未引入）。
+            -->
+            <dependency>
+                <groupId>io.modelcontextprotocol.sdk</groupId>
+                <artifactId>mcp-core</artifactId>
+                <version>${mcp-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.modelcontextprotocol.sdk</groupId>
+                <artifactId>mcp-json-jackson2</artifactId>
+                <version>${mcp-sdk.version}</version>
+            </dependency>
+            <!--mybatis plus extension-->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-generator</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <!--分页插件扩展-->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <!-- ========== SpringBoot3 专用MP starter ========== -->
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!-- 编译插件：必须3.11.0+，完美支持JDK21 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <source>21</source>
+                    <target>21</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+
+            <!-- Spring Boot 打包插件：和Spring Boot版本一致 -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>3.5.16</version>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
