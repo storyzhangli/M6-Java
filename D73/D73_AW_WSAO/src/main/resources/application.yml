@@ -529,3 +529,23 @@ app:
   workflow-recovery-assembly:
     channel: ${WORKFLOW_RECOVERY_ASSEMBLY_CHANNEL:none}
     journal-dir: ${WORKFLOW_RECOVERY_ASSEMBLY_JOURNAL_DIR:./logs/d73-recovery}
+
+  # ------------------------------------------------------------------
+  # D73-R2 新增段：观测层接线（工作流安全与可观测性接进容器主链）。
+  # enabled=false（缺省）＝本包一个 Bean 都不装，容器内容与 D73-R1 逐位一致；
+  #   置真后容器首次出现 WorkflowPorts Bean，且被流程轨迹面包住。
+  # max-records：单实例轨迹行数上限，超出即停止记录并计数（观测件不得吃穿堆）。
+  # slow-step-micros：慢步阈值（微秒），0 表示不判慢步；缺省 250000 即 250 毫秒。
+  # capacity：容器内同时保活的轨迹实例数，满则淘汰最旧的已封存实例并计数。
+  # export-enabled：是否在封存时自动落盘三件（md/jsonl/摘要）；缺省 false，
+  #   因为「装配」不等于「往盘上写」，验收时按环境显式开启。
+  # export-dir：导出目录（落在日志目录，不进构建产物、不进版本库）。
+  # 注意：本段只在 app: 之下新增 workflow-trace 一层，禁改动任何既有父键行本体；
+  #      本段不含任何口令/密钥，数据源凭据仍由 spring.datasource 与环境变量注入。
+  workflow-trace:
+    enabled: ${WORKFLOW_TRACE_ENABLED:false}
+    max-records: ${WORKFLOW_TRACE_MAX_RECORDS:64}
+    slow-step-micros: ${WORKFLOW_TRACE_SLOW_STEP_MICROS:250000}
+    capacity: ${WORKFLOW_TRACE_CAPACITY:256}
+    export-enabled: ${WORKFLOW_TRACE_EXPORT_ENABLED:false}
+    export-dir: ${WORKFLOW_TRACE_EXPORT_DIR:./logs/d73-trace}

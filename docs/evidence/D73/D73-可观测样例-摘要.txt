@@ -1,0 +1,1 @@
+trace=d73-wftrace-0001,instance=DEMO-D73-INST-01,rows=6,attention=0,slow=3,writes=3,totalMicros=1050000,droppedBudget=0,droppedSeal=0,sealed=true,status=APPROVED
