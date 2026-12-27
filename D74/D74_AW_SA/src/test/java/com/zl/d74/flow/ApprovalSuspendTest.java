@@ -3,6 +3,8 @@ package com.zl.d74.flow;
 import com.zl.d74.approval.TicketApprovalService;
 // D74 修复：同包空壳件 ApprovalSuspensionProbe.java 会遮蔽通配 import 的按需查找（javac 报「文件不包含类」），
 // 故此处用单类型 import 显式指向 approval.flow 侧的真桥（骨架 G-14 已把空壳钉为在册事实）。
+// 与 ApprovalFlowEndToEndTest L5 的 S-1 修复同法：单类型导入优先于同包按需查找，通配形（*）不享有该优先级。
+import com.zl.d74.approval.flow.ApprovalSuspensionProbe;
 import com.zl.d74.approval.flow.*;
 import com.zl.d74.common.ResultCode;
 import com.zl.d74.flow.ApprovalFlowFixtures;

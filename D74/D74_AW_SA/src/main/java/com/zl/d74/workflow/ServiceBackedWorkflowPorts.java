@@ -29,10 +29,12 @@ import java.util.Objects;
  * {@code WorkflowReuseGuardTest} 以源码扫描锁定：本类禁出现
  * {@code deriveDraftKey}/{@code matches(}/{@code TicketDraftStatus.} 等判定形）。</p>
  *
- * <p><b>装配状态（如实登记，不当作已完成）</b>：本类是普通构造注入类，尚未挂
- * {@code @Component}/{@code @Configuration}，因此生产 Spring 上下文里<b>没有</b>工作流 Bean，
- * HTTP 面亦未接入六节点链。接线属待裁项 D-1（需用户授权新增装配位），
- * 本代只保证「接缝可编译、映射语义可单测」。</p>
+ * <p><b>装配状态（D74-R1 对账更新）</b>：本类保持无 Spring 注解的普通构造注入形制，
+ * 装配位收口在 {@code wfentry.WorkflowEntrySupport#productionPorts}（D73-R3 落地，
+ * {@code WorkflowEntryConfiguration} 缺省开态挂 Bean），HTTP 六节点链经
+ * {@code wfentry.WorkflowEntryController} 在场可达——即「接缝已上生产路径」而非待裁；
+ * 本类不直接挂 {@code @Component} 是有意分层：Bean 生命周期与协作者取用归装配位管，
+ * 本类只管映射语义（守卫测试以源码扫描锁定其零判定形）。</p>
  *
  * <p><b>一处必须说清的映射差异</b>：既有 {@code RetrievalStatus} 只有
  * {@code SUCCESS/EMPTY/FAILED} 三值，<b>没有</b>「越权」值——越权在既有面上表现为

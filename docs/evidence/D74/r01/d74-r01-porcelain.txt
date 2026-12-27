@@ -1,0 +1,8 @@
+ M D74/D74_AW_SA/src/main/java/com/zl/d74/workflow/ServiceBackedWorkflowPorts.java
+ M D74/D74_AW_SA/src/main/resources/db/schema-one-workflow-execution.sql
+ M D74/D74_AW_SA/src/test/java/com/zl/d74/flow/ApprovalSuspendTest.java
+ M D74/D74_AW_SA/src/test/java/com/zl/d74/wftrace/assembly/WfTraceConcurrencyTest.java
+?? D74/D74_AW_SA/src/test/java/com/zl/d74/wfentry/WorkflowIdentityPropagationR1Test.java
+?? D74/D74_AW_SA/src/test/java/com/zl/d74/wfentry/WorkflowStageAcceptanceR1Test.java
+?? docs/evidence/D74/
+?? docs/proj_docs/D74/

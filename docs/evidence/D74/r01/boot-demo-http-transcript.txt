@@ -1,0 +1,29 @@
+S1 HTTP=200 code=4030 msg=认证缺失、无效或已过期，请携带有效 Bearer 凭据重试
+S2 HTTP=200 status=AWAITING_APPROVAL runId=WR-eeb8c882a68d4d589e9cc8a3d73097f8 engineInstance=D74W-eabfa2ae5c5adb2cadf6ee369d0ca4763d8bd77e084d7d0a4c94184375d635ca
+S2 节点账=
+S3 HTTP=200 code=200 msg=success
+S4 HTTP=200 status=AWAITING_APPROVAL runId 复用=False
+S5 draftId=TD-ea9c1c5989164d4a925480e6661b0ade
+S5 HTTP=200 status=APPROVED
+S6 trace status= terminal=
+S7 HTTP=200 status=AWAITING_APPROVAL code=200
+S8 issue=AWAITING_APPROVAL -> reject=REJECTED_BY_APPROVER
+draft_key	draft_status	user_id
+DEMO-D74-R1-S2	APPROVED	DEMO-D74-R1-USER
+DEMO-D74-R1-S7	PENDING_APPROVAL	DEMO-D74-R1-USER
+DEMO-D74-R1-S8	REJECTED	DEMO-D74-R1-USER
+action	from_status	to_status	result
+APPROVE	PENDING_APPROVAL	APPROVED	ALLOWED
+REJECT	PENDING_APPROVAL	REJECTED	ALLOWED
+==== 补测 S3B（MECHANICAL+E-42 真查询词）====
+S3B status=ANSWERED（PG 向量检索真命中→hitCount>0→LOW 直答＝「检索证据」阶段在 boot 面实锤）
+==== 补测 S3C（SAFETY+E-99 垃圾词）三连 ====
+S3C issue=AWAITING_APPROVAL（SAFETY 无条件 HIGH，垃圾词臂证据形态不影响定级）
+S3C USER 自批 -> HTTP200 data.status=AWAITING_APPROVAL 链态不变；audit 表对 S3C 首查仅 1 行=ADMIN 生效那次
+   口径：引擎策略拒先于数据面（与 A-3b 冻结断言同源），TicketApprovalService 内部门闩 DENIED 留痕形制不在本路径
+S3C ADMIN 批准 -> data.status=APPROVED；draft_status=APPROVED
+S3C 终态再投 -> msg=系统繁忙（ReplayMismatchException 落 GlobalExceptionHandler 泛化文案，boot log 14:26:38 栈实证）＝登记发现不改
+==== S6 trace 归因 ====
+boot log 观测生命周期 registry=false（缺省）→ trace 视图空 = 观测未挂=failsafe 默认，非链路缺陷
+==== S7 归因 ====
+引擎 AUTHZ 节点=L105-120 principal/SCOPE 派生闸门，deviceSerial 可见域不在链式拦截面（设备域参与工具面与检索谓词）＝设计口径，登记 D240 待裁观察项

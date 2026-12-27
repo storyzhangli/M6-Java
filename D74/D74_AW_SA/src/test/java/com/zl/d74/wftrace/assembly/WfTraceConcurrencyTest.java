@@ -211,11 +211,14 @@ class WfTraceConcurrencyTest {
         }
         registry.finish(first, false, null);
         // 连开两个新执行把容量 2 的登记处挤掉第一个。
+        // D74-R1 修：filler 只 begin/finish 占登记处容量，不再 driveAllPorts——
+        // 原写法让 filler 顺路写入壳缓存（bound 与 registry 共用容量尺），触发
+        // evictSealed 按插入序先淘汰 first 的旧槽，第六步走 fresh 而非 stale 分支，
+        // 「换发必计数」的前置被挤占污染（登记册 D238，与 CC-01 生命周期形制对齐）。
         for (int i = 0; i < 2; i++) {
             String filler = WorkflowRunIds.newRunId();
             try (WfRunContext.Scope r = WfRunContext.bind(filler)) {
                 registry.begin(filler);
-                driveAllPorts(ports);
             }
             registry.finish(filler, false, null);
         }

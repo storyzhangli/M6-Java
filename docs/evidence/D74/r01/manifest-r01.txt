@@ -1,0 +1,9 @@
+boot-default-key-lines.txt	1268B	1D3F9C4E7396
+boot-demo-http-transcript.txt	2064B	F9FECF3F3BF0
+boot-demo-key-lines.txt	1017B	A7B028634FC3
+d74-r01-closeout.md	3955B	C02FBD5A747D
+d74-r01-porcelain.txt	535B	F34049EE6CBF
+demo-http-r1.ps1	5688B	91D1C3DD685C
+r01-acceptance-merge-WorkflowIdentityPropagationR1Test.xml	65391B	3225EDD9ADC4
+r01-acceptance-merge-WorkflowStageAcceptanceR1Test.xml	78354B	32B87F064ECA
+seed-principal-r1.sql	645B	E4CE7F1D25DF

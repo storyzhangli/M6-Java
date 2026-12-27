@@ -116,4 +116,9 @@ CREATE TABLE IF NOT EXISTS one_workflow_execution_event
 --   DELETE FROM one_workflow_execution_event WHERE record_id LIKE 'DEMO-D73-%';
 --   DELETE FROM one_workflow_execution       WHERE record_id LIKE 'DEMO-D73-%';
 --   -- 演示记录一律带 DEMO-D73- 前缀，便于与真实链隔离；禁无 WHERE 清表。
+-- D74 代际口径（R1 阶段验收演示链，守卫用例 rollbackSectionExists）：
+--   本代演示/验收 seed 记录一律改用 DEMO-D74- 前缀，与 D73 存量演示行分段隔离清理：
+--   DELETE FROM one_workflow_execution_event WHERE record_id LIKE 'DEMO-D74-%';
+--   DELETE FROM one_workflow_execution       WHERE record_id LIKE 'DEMO-D74-%';
+--   -- 清理仍须逐条带 WHERE；前代 D73 行保留为历史清理口径，禁删除。
 -- -----------------------------------------------------------------------------

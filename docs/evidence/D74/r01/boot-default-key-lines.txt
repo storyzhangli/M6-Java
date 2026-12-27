@@ -1,0 +1,6 @@
+2026-12-27 14:21:08.764 [34mINFO [0;39m [main] [requestId=] [36mc.zl.d74.knowledge.KnowledgeCorpus[0;39m - 设备故障知识语料加载完成，文档数=3，片段数=8
+2026-12-27 14:21:09.408 [34mINFO [0;39m [main] [requestId=] [36mcom.zaxxer.hikari.pool.HikariPool[0;39m - pgvector-pool - Added connection org.postgresql.jdbc.PgConnection@4c1985c0
+2026-12-27 14:21:11.650 [31mWARN [0;39m [main] [requestId=] [36mc.z.d.w.WorkflowEntryConfiguration[0;39m - [D74-R3] AccessPolicyService 缺席：生产端口转 fail-closed（ACCESS_POLICY_ABSENT），链在鉴权节点即终止
+2026-12-27 14:21:11.678 [34mINFO [0;39m [main] [requestId=] [36mc.z.d.w.WorkflowEntryConfiguration[0;39m - [D74-R3] 工作流入口参数：workflow-entry[enabled=true,windowSeconds=3600,evidenceTopK=5,auditCapacity=512,auditExportEnabled=false,auditExportDir=./logs/d74-audit]
+2026-12-27 14:21:11.705 [34mINFO [0;39m [main] [requestId=] [36mc.z.d.w.WorkflowEntryConfiguration[0;39m - [D74-R3] 观测生命周期：registry=false,scopedPorts=false,audit=true,export=false
+2026-12-27 14:21:13.616 [34mINFO [0;39m [main] [requestId=] [36mcom.zl.d74.D74SpringAiApplication[0;39m - Started D74SpringAiApplication in 12.478 seconds (process running for 13.662)

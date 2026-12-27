@@ -1,0 +1,6 @@
+2026-12-27 14:24:02.314 [31mWARN [0;39m [main] [requestId=] [36mc.zl.d74.tool.FaultManualSearchTool[0;39m - ACCESS_ENABLED=true 但 tool-data-source=corpus —— T2 正式 RAG 权限检索链未启用，当前为离线辅助链（验收需显式D74_TOOL_KB_SOURCE=rag_vector_store）
+2026-12-27 14:24:06.595 [34mINFO [0;39m [main] [requestId=] [36mo.s.b.w.e.tomcat.TomcatWebServer[0;39m - Tomcat started on port 8080 (http) with context path '/'
+2026-12-27 14:24:06.613 [34mINFO [0;39m [main] [requestId=] [36mcom.zl.d74.D74SpringAiApplication[0;39m - Started D74SpringAiApplication in 11.963 seconds (process running for 13.146)
+2026-12-27 14:26:38.056 [1;31mERROR[0;39m [http-nio-8080-exec-7] [requestId=cc2bb4774d0b44c9ab62ec4b80766342] [36mc.z.d.common.GlobalExceptionHandler[0;39m - 未预期的系统异常
+com.zl.d74.workflow.WorkflowRun$ReplayMismatchException: 实例已终态，禁再次裁决: APPROVED
+at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:83)
