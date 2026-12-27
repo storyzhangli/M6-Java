@@ -4,6 +4,7 @@ import com.zl.d74.common.AiConfigurationException;
 import com.zl.d74.common.Result;
 import com.zl.d74.common.ResultCode;
 import com.zl.d74.resilience.ModelInvocationException;
+import com.zl.d74.workflow.WorkflowRun;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.retry.NonTransientAiException;
@@ -180,6 +181,19 @@ public class GlobalExceptionHandler {
             return "请求内容类型不被支持，请使用 application/json";
         }
         return "请求的路径不存在，请核对接口前缀与路径变量";
+    }
+
+    /**
+     * 工作流终态再投拒（D241 落实，2026-12-27 批文「全走推荐」）：链已终态、三账不变，
+     * 客户端重试无意义。此前该异常落 {@link #handleUnexpected(Exception)} 兜底，
+     * 用户可见语义被折叠成 5000「系统繁忙」（D74-R1 boot 14:26:38 栈实证）。
+     * 本分支只改**可辨识性**——复用封闭码表既有 {@link ResultCode#TICKET_DRAFT_CONFLICT}
+     * （4090，语义恰为「终态、裁决未生效」），零新增码、零改动异常类与链行为。
+     */
+    @ExceptionHandler(WorkflowRun.ReplayMismatchException.class)
+    public Result<Void> handleWorkflowReplayMismatch(WorkflowRun.ReplayMismatchException ex) {
+        log.warn("工作流终态再投被拒：{}", ex.getMessage());
+        return Result.fail(ResultCode.TICKET_DRAFT_CONFLICT);
     }
 
     /**

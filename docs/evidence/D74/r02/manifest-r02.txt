@@ -1,0 +1,3 @@
+# D74-R2 evidence manifest（现算于 2026-12-27，SHA256 前 12 位大写）
+7C60B85E5328      4303 B  CR=0
+50EB457AFC7D     12789 B  CR=0

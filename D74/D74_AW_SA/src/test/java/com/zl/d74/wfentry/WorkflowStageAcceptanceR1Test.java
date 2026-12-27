@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -557,5 +558,59 @@ class WorkflowStageAcceptanceR1Test {
                 "SELECT action FROM one_ticket_approval_audit WHERE draft_id = ?",
                 String.class, dbDraftId(userId));
         assertEquals("REJECT", action, "审计行的动作位必须能分辨拒绝");
+    }
+
+    // ═══════════════ A-8 越权设备口径钉死（D240 裁决落实，2026-12-27 批文）═══════════════
+
+    /**
+     * D240 定案「报≠操作」的可执行契约：越权设备可报单，但该报单<b>不外溢任何效果</b>——
+     * 归属仍是报单人、检索面不因报单获得越权设备资料、轨迹第三方不可读、
+     * 裁决生效只落在工单本身。若未来收紧为「AUTHZ 拦设备域」，本用例第一断言会红，
+     * 届时按契约变更走授权流程，禁静默改本件期待。
+     */
+    @Test
+    @DisplayName("A-8 越权设备报单口径：可建链但零效果外溢（归属/检索/轨迹/裁决四面全闭）")
+    void outOfScopeDeviceReportIsContained() {
+        com.zl.d74.rag.retrieval.RagRetrievalService retrieval = retrievalReturning(RetrievalStatus.SUCCESS, 2);
+        DeviceIssueWorkflowRunner runner = productionRunner(retrieval);
+        String userId = USER_PREFIX + "-A8";
+        String offScopeSerial = "DEV-OTHER-999";   // 不在任何 USER 可见域（scope 只含 SERIAL）
+        bindRequest(new AuthContext(userId, "t-acc", "d-acc", Set.of(SERIAL), AuthRole.USER));
+        WorkflowRequest offScope = new WorkflowRequest(userId, offScopeSerial, "Z9",
+                "E-42", "设备冒烟并触发安全联锁告警", "d74r1-a8-key", BASE_EPOCH);
+        DeviceIssueWorkflowRunner.RunResult started = runner.start(
+                offScope, proposal("SAFETY"), owner());
+        // 口径①：报单不被设备域拦（现状契约，钉死）
+        assertEquals(WorkflowStatus.AWAITING_APPROVAL, started.status(),
+                "D240 口径：AUTHZ 只管 principal/scope 派生，越权设备可报单");
+        // 口径②：草稿归属=报单人，设备域不改业务归属
+        assertEquals(userId, jdbc.queryForObject(
+                "SELECT user_id FROM one_ticket_draft WHERE draft_key = ?",
+                String.class, "d74r1-a8-key"), "报单归属必须是凭据身份");
+        // 口径③：检索面未因报单获得越权设备资料（capture 实际下发的查询）
+        var captor = org.mockito.ArgumentCaptor.forClass(RagRetrievalQuery.class);
+        org.mockito.Mockito.verify(retrieval, org.mockito.Mockito.atLeastOnce())
+                .retrieve(captor.capture(), org.mockito.Mockito.any());
+        for (RagRetrievalQuery q : captor.getAllValues()) {
+            String surface = String.valueOf(q.question()) + '|' + q.documentId() + '|' + q.title();
+            assertFalse(surface.contains(offScopeSerial),
+                    "检索查询面不得携带越权设备号——报单不扩取数面: " + surface);
+        }
+        // 口径④：第三方用户按 runId 读轨迹必被拒（知锚不等于可见）
+        var queryService = new com.zl.d74.wfentry.WorkflowTraceQueryService(
+                ctx.getBean(com.zl.d74.wftrace.assembly.WfTraceRegistry.class),
+                ctx.getBean(com.zl.d74.wftrace.audit.SecurityAuditLedger.class));
+        var outsider = new AuthContext(USER_PREFIX + "-A8-OUT", "t-acc2", "d-acc2",
+                Set.of(SERIAL), AuthRole.USER);
+        bindRequest(outsider);
+        var probe = queryService.query(started.workflowRunId(), outsider);
+        assertFalse(probe.allowed(), "越权设备报单的轨迹不得对第三方开放，实得 " + probe.reasonCode());
+        // 口径⑤：裁决照常生效且效果闭合在工单（admin 不需任何设备域）
+        DeviceIssueWorkflowRunner.RunResult done = runner.submitApproval(
+                started.run().instanceId(), dbDraftId(userId),
+                TicketApprovalService.ApprovalAction.APPROVE, admin("A8"), BASE_EPOCH + 180L);
+        assertEquals(WorkflowStatus.APPROVED, done.status());
+        assertEquals("APPROVED", dbDraftStatus(userId));
+        assertEquals(1, dbAuditCount(userId), "全链仅工单本身落账，审计一行无外溢");
     }
 }

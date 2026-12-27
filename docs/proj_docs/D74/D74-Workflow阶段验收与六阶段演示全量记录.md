@@ -129,3 +129,52 @@
 5. 本模块零 `@SpringBootTest`（6 处命中全为注释文本）——boot 上下文实证由**真进程**承担，非容器注解。
 6. temp_docs 保留不删（用户纪律）：`seed-principal-r1.sql`/`demo-http-r1.ps1`/转录；token 明文在脚本内，均为一次性演示凭据且已随表清理失效。
 7. A 册（授权台账）/D 册/S 谱系增量与终锚数字在收工件 `d74-r01-closeout.md` 追加；本文件为全量叙事件。
+
+---
+
+# R2 追加段 · 裁决落实轮（2026-12-27，批文「全走推荐」）
+
+本段为 R1 正文的增量，R1 各章原文一字未动作过程存证；与 R1 冲突处以本段为准。
+全量核销明细见 `docs\evidence\D74\r02\D74-r2-closing-register.md`（合并结案账，覆盖 D66/D70/D72/D73 四册）。
+
+## R2-1 触发与范围
+
+R1 收工后用户令「所有待裁决项列出清单＋推荐与备选」→ 扫两线登记册核销死项产出四组清单 → 用户批「全走推荐」。
+本轮＝批文执行轮：代码落实（D241/D240/Q13＋M5 两项）＋形制登记（线规/结案账/gitattributes 点名批）＋验收后逐线单 commit（不 push）。
+
+## R2-2 代码改动清单（M6 one 线，D74_AW_SA）
+
+| 件 | 改动 | 钉住的口径 |
+|---|---|---|
+| `common/GlobalExceptionHandler.java` | 新增 `@ExceptionHandler(WorkflowRun.ReplayMismatchException.class)` → `Result.fail(4090)`，log.warn 不带堆栈全量；插在 handleUnexpected 前 | 组一#2：重放冲突从兜底 5000 泛化面独立可辨；复用既有 `TICKET_DRAFT_CONFLICT(4090)` 码表位，零新增码表（线规 §6.3） |
+| `wfentry/WorkflowStageAcceptanceR1Test.java` | 追加第 13 例 `outOfScopeDeviceReportIsContained`（A-8） | 组一#1（D240）：越权设备号报单**不拦**为契约现状——五断言面钉死：链态停 AWAITING／草稿 user_id=报单人／检索查询面三字段均不含 DEV-OTHER-999／第三方按 runId 读轨迹必拒（`WorkflowTraceQueryService` 2 参构造：`wftrace.assembly.WfTraceRegistry`＋`wftrace.audit.SecurityAuditLedger`）／admin 照常裁决闭合审计 |
+| `execution/ExecutionStateVocabularyGuardTest.java` | 新建（3 例） | 组一#10（Q13）：词表外 status「漏扫是事实＋对账可发现」双账面锁；点名清单⊆枚举词表源码级同步尺 |
+
+## R2-3 代码改动清单（M5 线）
+
+| 件 | 改动 | 钉住的口径 |
+|---|---|---|
+| `D58/D58_MCP_RPTB/.../McpPathPrimitiveGuardTest.java` | FS 七模式→**八模式**（补 `new java.io.File(`）；EXEMPT8 行级豁免（仅 `McpLocalClient.java` 的必要用途整行，命中数=1 双向锁）；新增尺⑥负形回归（4 负样本＋1 豁免生效样本，与尺①共用 `fsHit` 判据函数） | D205：全限定名绕过 G-1 子串尺的扩尺与裁决豁免注记——豁免是行级手术刀非文件名放行 |
+| `D59/D59_MCP_CI/.../McpClientRoundTripTest.java` | `negotiationEvidenceDump`→`negotiationEvidenceCompare`：不再落盘 r01 锚件，改内存自洽＋锚件在册性断言＋四稳定键只读比对（protocolVersion/serverInfo.name/clientInfo.name/transport；capturedAt、frame_sha256 漂移键排除） | D236：消除「每跑批锚件漂移→收工 checkout 恢复」的测试副作用；锚件生成职责归取证脚本 |
+
+## R2-4 验证结果（三态如实）
+
+| 批 | 命令面 | 结果 | 日志 |
+|---|---|---|---|
+| R2 定点合跑 | `mvn test -Dtest=WorkflowStageAcceptanceR1Test,WorkflowIdentityPropagationR1Test,ApprovalTicketHttpFlowTest,ExecutionStateVocabularyGuardTest` | **PASS 20/20**（0F 0E；A-8 首跑绿；D241 无既有期待改道红） | `logs\D74\mvn-r2-first-run02.txt` |
+| 同上首跑 | 同形 | 首跑 FAIL＝编译红（A-8 误引 Registry/Ledger 包名与 arity），修正后复跑转绿 | `logs\D74\mvn-r2-first-run01.txt` |
+| M5 D58 全量 | `mvn test`（D58_MCP_RPTB） | **PASS 134/0F/0E/0S**（含扩尺守卫 6/6 与计数账同步） | `logs\D74\m5-d58-full-run01.txt` |
+| M5 D59 全量 | `mvn test`（D59_MCP_CI） | **PASS 132/0F/0E/15skip＝与 R2 终锚 run-18 逐项一致**；锚件 `git status` 零漂移 | `logs\D74\m5-d59-full-run01.txt` |
+| M6 R2 终锚 | `mvn test`（D74_AW_SA 全量） | 见 r02 closeout 现算数（预期 R1 1248＋A-8 1＋G13 3） | `logs\D74\mvn-r2-final-anchor-run01.txt` |
+
+## R2-5 形制登记
+
+1. **线级 AGENTS.md §5.8–5.10 追加**：PG 凭据注入源与 fail-fast／条件件装配位两形制与单一关断位（含 D235 `defaultProperties` 被 yml 压制、开闸必须 `--key=value` 的实证注记）／dev-mode 放行禁配置化长期禁令（D66-⑧ 升线规）。
+2. **`.gitattributes` D69–D74 点名批**：追加 30 条（6 代×5 类：gen pom／mod pom／application.yml／logback-spring.xml／夹具目录/**），200→240 行；`check-attr text` 30/30 全 `unset`。D72 夹具按盘上实名 `d71-table-fixtures`。
+3. **执行事故披露**：点名批首次追加脚本漏接原字节致文件被覆盖（200→40 行），因该件 HEAD 无未提交改动，`git checkout` 恢复 16,419B/200 行后正确重写并复验。全程未入库；教训「追加既有文件=先读全字节、写后核增量」入本段存证。
+
+## R2-6 边界与遗留（R2 后口径）
+
+- 对话侧 workflow 真接线＝D75 立题（跨契约面）；MCP 动态 addTool 活体臂＝D60；A-55/M2 批跑 EOF＝M2 轮根治。
+- run 层幂等、首调用慢合法、MODEL_TIMEOUT 零重放、三词表并存——维持现状钉死，不再列待裁。
+- Q4（文件通道）／Q12（DDL 注释代际名）两条按批文留观注记：不删不改，后续立题另行裁决。

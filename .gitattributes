@@ -198,3 +198,43 @@ D68/D68_AW_FBRAT/src/main/resources/application.yml -text
 D68/D68_AW_FBRAT/src/main/resources/logback-spring.xml -text
 D68/D68_AW_FBRAT/src/main/resources/logback-mcp-stdio.xml -text
 D68/D68_AW_FBRAT/src/test/resources/d68-table-fixtures/** -text
+
+# ── 本代追加（D74 R2 裁决落实批·组三：D69–D74 交付件点名，2026-12-27）──
+# 依据（本代现测，非沿用）：六代 pom×2／application.yml／logback-spring.xml 工作区实测
+#   CR=0（纯 LF），且本仓 core.autocrlf=true——fresh checkout 的 smudge 会把这些件改写为
+#   CRLF，令「按 yml 键位直读」「pom 字节尺」类断言漂移（同 D68 段根因，非新发明）。
+# 形制：照 D68 批逐代点名 5 类（gen pom／mod pom／application.yml／logback-spring.xml／
+#   测试夹具目录/**），采 -text（归一会改写既有字节，违「证据只追加」）。
+# 现测口径：追加前经 git check-attr 实测 D69/–D74/ 开头规则零命中（文件 200 行止于 D68 批），
+#   *.schema.json／docs/** 通配段已覆盖的面不重复点名；D72 夹具目录实名 d71-table-fixtures
+#   （骨架迁移携带，按盘上实际名点名，不臆造 d72-* 通配）。
+D69/pom.xml -text
+D69/D69_MAASR/pom.xml -text
+D69/D69_MAASR/src/main/resources/application.yml -text
+D69/D69_MAASR/src/main/resources/logback-spring.xml -text
+D69/D69_MAASR/src/test/resources/d69-table-fixtures/** -text
+D70/pom.xml -text
+D70/D70_AW_ERAPS/pom.xml -text
+D70/D70_AW_ERAPS/src/main/resources/application.yml -text
+D70/D70_AW_ERAPS/src/main/resources/logback-spring.xml -text
+D70/D70_AW_ERAPS/src/test/resources/d70-table-fixtures/** -text
+D71/pom.xml -text
+D71/D71_AW_WESABSC/pom.xml -text
+D71/D71_AW_WESABSC/src/main/resources/application.yml -text
+D71/D71_AW_WESABSC/src/main/resources/logback-spring.xml -text
+D71/D71_AW_WESABSC/src/test/resources/d71-table-fixtures/** -text
+D72/pom.xml -text
+D72/D72_AW_RAIR/pom.xml -text
+D72/D72_AW_RAIR/src/main/resources/application.yml -text
+D72/D72_AW_RAIR/src/main/resources/logback-spring.xml -text
+D72/D72_AW_RAIR/src/test/resources/d71-table-fixtures/** -text
+D73/pom.xml -text
+D73/D73_AW_WSAO/pom.xml -text
+D73/D73_AW_WSAO/src/main/resources/application.yml -text
+D73/D73_AW_WSAO/src/main/resources/logback-spring.xml -text
+D73/D73_AW_WSAO/src/test/resources/d73-table-fixtures/** -text
+D74/pom.xml -text
+D74/D74_AW_SA/pom.xml -text
+D74/D74_AW_SA/src/main/resources/application.yml -text
+D74/D74_AW_SA/src/main/resources/logback-spring.xml -text
+D74/D74_AW_SA/src/test/resources/d74-table-fixtures/** -text
