@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d45/tools/query_spare_part.schema.json",
+  "title": "query_spare_part inputSchema",
+  "description": "T4 R2（REJECT 后收缩形态）：原议「备件名/适配型号/建议动作+库存/价格」中库存与价格字段被评审 REJECT（无数据源且模型会据此生成生产性结论），收缩为「手册提及的备件条目文本检索」。数据源 MISSING（无 spare/inventory 表，仅 corpus 文本提及）。partKeyword 必填防全库枚举（LLM06）。禁身份字段（H2）。",
+  "type": "object",
+  "properties": {
+    "partKeyword": {
+      "type": "string",
+      "description": "备件关键词（检索谓词）",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "deviceModel": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "faultCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9._-]{1,64}$"
+    }
+  },
+  "required": ["partKeyword"],
+  "additionalProperties": false
+}

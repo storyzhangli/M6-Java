@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  R2 生产装配子进程专用日志配置（McpServerProductionAssembly 经 logging.config 强制装载）。
+
+  为什么需要本件：生产装配形态下 ServerMain 子进程要拉起最小 Spring 容器，而 Spring Boot
+  LoggingSystem 会用 logback-spring.xml 重建日志上下文——其 CONSOLE appender 未声明 target，
+  默认即 System.out（logback-spring.xml L20 实测形态）。Stdio 传输中 stdout 是 JSON-RPC
+  协议信道（KP88），任何启动横幅日志都会污染首帧。本件把该进程族的控制台输出一次性
+  钉死在 System.err，且不带 FILE appender（子进程日志目录依赖属 D206 已知形态：
+  子进程文件落盘=0，史实以主进程证据件为权威源——与 R01 纯 main 子进程行为恒等）。
+
+  代际归属：M5-Java / R2「生产装配与真 E2E」。判据：任务书 R2 需求①。
+-->
+<configuration>
+    <appender name="CONSOLE_STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [mcp-prod] [thread=%thread] %logger{36} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE_STDERR"/>
+    </root>
+</configuration>

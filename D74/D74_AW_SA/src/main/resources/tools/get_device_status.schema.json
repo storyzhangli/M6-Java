@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d45/tools/get_device_status.schema.json",
+  "title": "get_device_status inputSchema",
+  "description": "T1 R1 只读。查询当前会话内已重建的设备信息投影（DeviceInformation，服务不持有不落库）。身份与可见域不在此声明——由服务端 ToolContext→AuthContext→PermissionScope 裁决（H2）：本 Schema 禁出现 tenantId/deptId/deviceScopes/role/userId 字段。",
+  "type": "object",
+  "properties": {
+    "deviceSerial": {
+      "type": "string",
+      "description": "设备编号，模型从对话中获得的原文编号；服务端将核验其属于 AuthContext.deviceScopes（不在域即 DENY 4030）",
+      "pattern": "^[A-Za-z0-9._-]{4,64}$"
+    },
+    "deviceModel": {
+      "type": "string",
+      "description": "设备型号（可选缩小匹配面）",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": ["deviceSerial"],
+  "additionalProperties": false
+}
